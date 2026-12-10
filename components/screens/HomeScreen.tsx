@@ -99,6 +99,9 @@ export default function HomeScreen() {
     <HomeMotion>
       <div className='bg-background'>
         {/* Banner Carousel - full width, breaks out of parent padding */}
+        <h1 className='sr-only'>
+          Phương Loan Bakery – Tiệm bánh kem và bánh ngọt thủ công tại Quảng Ngãi
+        </h1>
         <HomeBannerSection />
 
         {/* ── Scroll Story ── */}

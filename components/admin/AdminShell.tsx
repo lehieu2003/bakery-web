@@ -40,7 +40,10 @@ export default function AdminShell({ children, title }: AdminShellProps) {
           sidebarOpen ? 'translate-x-0' : '-translate-x-full',
         )}
       >
-        <AdminSidebar onClose={() => setSidebarOpen(false)} />
+        <AdminSidebar
+          onClose={() => setSidebarOpen(false)}
+          closeOnNavigate
+        />
       </aside>
 
       {/* Main content */}
