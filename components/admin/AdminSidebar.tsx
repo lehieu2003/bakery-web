@@ -118,9 +118,14 @@ const navItems: NavItem[] = [
 
 interface AdminSidebarProps {
   onClose?: () => void;
+  /** Close the sidebar after clicking a nav link (mobile drawer only). */
+  closeOnNavigate?: boolean;
 }
 
-export default function AdminSidebar({ onClose }: AdminSidebarProps) {
+export default function AdminSidebar({
+  onClose,
+  closeOnNavigate = false,
+}: AdminSidebarProps) {
   const pathname = usePathname();
   const { user } = useAuth();
   const isActive = (href: string) => {
@@ -164,7 +169,7 @@ export default function AdminSidebar({ onClose }: AdminSidebarProps) {
             <li key={item.href}>
               <Link
                 href={item.href}
-                onClick={onClose}
+                onClick={closeOnNavigate ? onClose : undefined}
                 className={cn(
                   'flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all',
                   isActive(item.href)
@@ -181,7 +186,7 @@ export default function AdminSidebar({ onClose }: AdminSidebarProps) {
                     <li key={child.href}>
                       <Link
                         href={child.href}
-                        onClick={onClose}
+                        onClick={closeOnNavigate ? onClose : undefined}
                         className={cn(
                           'flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all',
                           isActive(child.href)
