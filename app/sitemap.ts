@@ -1,6 +1,10 @@
 import type { MetadataRoute } from 'next';
 import { prisma } from '@/lib/prisma';
 
+// Query the DB per request: at Docker build time the DB is unreachable, which froze
+// the sitemap with static routes only.
+export const dynamic = 'force-dynamic';
+
 const siteUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
 const routes = [
