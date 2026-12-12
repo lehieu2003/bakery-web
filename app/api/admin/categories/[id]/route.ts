@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { CATEGORY_DEPTH_ERROR, MAX_CATEGORY_LEVEL } from '@/lib/category-depth';
 import type { Prisma, UserRole } from '@prisma/client';
 
 import { prisma } from '@/lib/prisma';
@@ -350,6 +351,18 @@ export async function handleAdminCategoryUpdateRequest(
         };
       }
       nextLevel = parent.level + 1;
+
+      // The moved category brings its whole subtree with it.
+      const subtreeDepth = descendants.reduce(
+        (max, child) => Math.max(max, child.depth),
+        0,
+      );
+      if (nextLevel + subtreeDepth > MAX_CATEGORY_LEVEL) {
+        return {
+          status: 400,
+          body: { success: false, error: CATEGORY_DEPTH_ERROR },
+        };
+      }
     } else {
       nextLevel = 1;
     }
