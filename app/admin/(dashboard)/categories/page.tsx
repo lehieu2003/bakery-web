@@ -57,6 +57,7 @@ import { useSortable, isSortable } from '@dnd-kit/react/sortable';
 import { toast } from 'sonner';
 import type { Category } from '@/types/api.types';
 import { slugify } from '@/lib/slug';
+import { MAX_CATEGORY_LEVEL } from '@/lib/category-depth';
 
 /** Flatten tree into a list with depth info */
 function flattenTree(
@@ -325,7 +326,19 @@ export default function CategoriesPage() {
   const excludeIds = editCat
     ? [editCat.id, ...getDescendantIds(editCat.id)]
     : [];
-  const parentOptions = allFlat.filter((c) => !excludeIds.includes(c.id));
+  // Levels the edited category's own subtree adds below it (0 when creating)
+  const subtreeHeight = (cat: Category): number =>
+    cat.children && cat.children.length > 0
+      ? 1 + Math.max(...cat.children.map(subtreeHeight))
+      : 0;
+  const editHeight = editCat ? subtreeHeight(editCat) : 0;
+  // depth 0 = level 1, so a parent at depth d puts the new category at level
+  // d + 2 and its deepest descendant at d + 2 + editHeight.
+  const parentOptions = allFlat.filter(
+    (c) =>
+      !excludeIds.includes(c.id) &&
+      c.depth + 2 + editHeight <= MAX_CATEGORY_LEVEL,
+  );
 
   const openCreate = (parentId?: string) => {
     setEditCat(null);
