@@ -98,6 +98,43 @@ test('admin categories create rejects unknown parent category', async () => {
   assert.equal(result.body.error, 'Không tìm thấy danh mục cha');
 });
 
+test('admin categories create rejects a parent that is already at the maximum level', async () => {
+  let created = false;
+  const result = await handleAdminCategoriesPostRequest(
+    makeRequest({ name: 'Too deep', slug: 'too-deep', parentId: 'cat-l3' }),
+    {
+      requireAdmin: async () => ({ id: 'admin-1', role: 'ADMIN' }),
+      findAllCategories: async () => [],
+      findCategoryBySlug: async () => null,
+      findCategoryById: async () => ({ id: 'cat-l3', level: 3 }),
+      createCategory: async () => {
+        created = true;
+        return {};
+      },
+    },
+  );
+
+  assert.equal(result.status, 400);
+  assert.equal(result.body.success, false);
+  assert.match(String(result.body.error), /tối đa 3 cấp/);
+  assert.equal(created, false);
+});
+
+test('admin categories create allows a level-2 parent (new category lands on level 3)', async () => {
+  const result = await handleAdminCategoriesPostRequest(
+    makeRequest({ name: 'Leaf', slug: 'leaf', parentId: 'cat-l2' }),
+    {
+      requireAdmin: async () => ({ id: 'admin-1', role: 'ADMIN' }),
+      findAllCategories: async () => [],
+      findCategoryBySlug: async () => null,
+      findCategoryById: async () => ({ id: 'cat-l2', level: 2 }),
+      createCategory: async (payload) => ({ id: 'cat-new', level: payload.level }),
+    },
+  );
+
+  assert.equal(result.status, 200);
+});
+
 test('admin categories create writes admin action audit with correlation metadata', async () => {
   const audits: Array<Record<string, unknown>> = [];
   const result = await handleAdminCategoriesPostRequest(
@@ -163,6 +200,38 @@ test('admin category update blocks descendant-parent cycle', async () => {
   assert.equal(result.status, 400);
   assert.equal(result.body.success, false);
   assert.match(String(result.body.error), /danh mục con/);
+});
+
+test('admin category update blocks a move that pushes the subtree past the maximum level', async () => {
+  // cat-a (level 1) has a child; moving it under a level-2 parent would put
+  // the child on level 4.
+  const result = await handleAdminCategoryUpdateRequest(
+    makeRequest({ parentId: 'cat-l2' }),
+    Promise.resolve({ id: 'cat-a' }),
+    {
+      requireAdmin: async () => ({ id: 'admin-1', role: 'ADMIN' }),
+      findCategoryById: async () => null,
+      findCategoryNodeById: async (id) => {
+        if (id === 'cat-a') return { id, parentId: null, level: 1 };
+        if (id === 'cat-l2') return { id, parentId: 'cat-x', level: 2 };
+        return null;
+      },
+      findCategoryBySlug: async () => null,
+      findChildrenByParentIds: async (parentIds) =>
+        parentIds.includes('cat-a')
+          ? [{ id: 'cat-a-child', parentId: 'cat-a', level: 2 }]
+          : [],
+      updateCategory: async () => ({}),
+      updateCategoryLevel: async () => undefined,
+      countCategoryProducts: async () => 0,
+      countCategoryChildren: async () => 0,
+      deleteCategory: async () => undefined,
+      withTransaction: async (fn) => fn({} as never),
+    },
+  );
+
+  assert.equal(result.status, 400);
+  assert.match(String(result.body.error), /tối đa 3 cấp/);
 });
 
 test('admin category update rejects non-boolean visibility flags', async () => {

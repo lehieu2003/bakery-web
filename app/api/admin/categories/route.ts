@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { CATEGORY_DEPTH_ERROR, MAX_CATEGORY_LEVEL } from '@/lib/category-depth';
 import type { UserRole } from '@prisma/client';
 import { mapAuthErrorToStatus } from '@/lib/rbac';
 import { requireAdmin } from '@/lib/session';
@@ -209,6 +210,12 @@ export async function handleAdminCategoriesPostRequest(
       };
     }
     parentLevel = parent.level;
+    if (parentLevel >= MAX_CATEGORY_LEVEL) {
+      return {
+        status: 400,
+        body: { success: false, error: CATEGORY_DEPTH_ERROR },
+      };
+    }
   }
 
   const category = await deps.createCategory({
