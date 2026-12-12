@@ -8,6 +8,9 @@ import {
   Trash2,
   Loader2,
   ChevronRight,
+  ChevronDown,
+  ChevronsDownUp,
+  ChevronsUpDown,
   FolderOpen,
   GripVertical,
   Save,
@@ -59,15 +62,27 @@ import { slugify } from '@/lib/slug';
 function flattenTree(
   categories: Category[],
   depth = 0,
+  collapsedIds?: Set<string>,
 ): (Category & { depth: number })[] {
   const result: (Category & { depth: number })[] = [];
   for (const cat of categories) {
     result.push({ ...cat, depth });
-    if (cat.children && cat.children.length > 0) {
-      result.push(...flattenTree(cat.children, depth + 1));
+    if (cat.children && cat.children.length > 0 && !collapsedIds?.has(cat.id)) {
+      result.push(...flattenTree(cat.children, depth + 1, collapsedIds));
     }
   }
   return result;
+}
+
+/** Ids of every category that has children (the only ones that can collapse). */
+function collectParentIds(categories: Category[]): string[] {
+  const ids: string[] = [];
+  for (const cat of categories) {
+    if (cat.children && cat.children.length > 0) {
+      ids.push(cat.id, ...collectParentIds(cat.children));
+    }
+  }
+  return ids;
 }
 
 // ---------- Sortable Row ----------
@@ -75,6 +90,8 @@ function SortableCategoryRow({
   cat,
   index,
   isDraggable,
+  expanded,
+  onToggle,
   onEdit,
   onDelete,
   onAddChild,
@@ -82,6 +99,8 @@ function SortableCategoryRow({
   cat: Category & { depth: number };
   index: number;
   isDraggable: boolean;
+  expanded: boolean;
+  onToggle: (id: string) => void;
   onEdit: (c: Category) => void;
   onDelete: (id: string) => void;
   onAddChild: (parentId: string) => void;
@@ -138,11 +157,22 @@ function SortableCategoryRow({
           className='flex items-center gap-2'
           style={{ paddingLeft: `${cat.depth * 20}px` }}
         >
-          {cat.depth > 0 && (
-            <ChevronRight
-              size={12}
-              className='text-muted-foreground/50 shrink-0'
-            />
+          {cat.children && cat.children.length > 0 ? (
+            <button
+              type='button'
+              onClick={() => onToggle(cat.id)}
+              className='p-0.5 rounded hover:bg-muted text-muted-foreground shrink-0'
+              aria-label={expanded ? 'Thu gọn danh mục con' : 'Mở danh mục con'}
+              aria-expanded={expanded}
+            >
+              {expanded ? (
+                <ChevronDown size={14} />
+              ) : (
+                <ChevronRight size={14} />
+              )}
+            </button>
+          ) : (
+            <span className='inline-block w-[18px] shrink-0' />
           )}
           {cat.depth === 0 && (
             <FolderOpen size={14} className='text-primary/60 shrink-0' />
@@ -218,6 +248,8 @@ export default function CategoriesPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [editCat, setEditCat] = useState<Category | null>(null);
+  // Ids of categories whose children are hidden (everything starts expanded)
+  const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set());
 
   // DnD reorder state — only root categories are draggable
   const [sortedRoots, setSortedRoots] = useState<Category[]>([]);
@@ -249,10 +281,24 @@ export default function CategoriesPage() {
 
   // Build flat list from sortedRoots (preserving DnD order for roots)
   const allFlat = flattenTree(sortedRoots);
+  // Rows actually shown: honour collapsed state, except while searching
+  const visibleFlat = flattenTree(sortedRoots, 0, collapsedIds);
+  const parentIds = collectParentIds(sortedRoots);
+  const allCollapsed =
+    parentIds.length > 0 && parentIds.every((id) => collapsedIds.has(id));
 
   const filtered = search
     ? allFlat.filter((c) => c.name.toLowerCase().includes(search.toLowerCase()))
-    : allFlat;
+    : visibleFlat;
+
+  const toggleCollapsed = useCallback((id: string) => {
+    setCollapsedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
 
   // Move root categories in local state
   const moveRoot = useCallback((fromIndex: number, toIndex: number) => {
@@ -495,6 +541,23 @@ export default function CategoriesPage() {
             Tắt tìm kiếm để bật kéo thả
           </p>
         )}
+        {parentIds.length > 0 && !search && (
+          <Button
+            variant='outline'
+            size='sm'
+            className='h-8 text-xs gap-1.5'
+            onClick={() =>
+              setCollapsedIds(allCollapsed ? new Set() : new Set(parentIds))
+            }
+          >
+            {allCollapsed ? (
+              <ChevronsUpDown size={13} />
+            ) : (
+              <ChevronsDownUp size={13} />
+            )}
+            {allCollapsed ? 'Mở rộng tất cả' : 'Thu gọn tất cả'}
+          </Button>
+        )}
       </div>
 
       {/* Table — DragDropProvider is always mounted to avoid useInsertionEffect issues */}
@@ -505,7 +568,21 @@ export default function CategoriesPage() {
           if (!isSortable(source)) return;
           const { initialIndex, index } = source.sortable;
           if (initialIndex === index) return;
-          moveRoot(initialIndex, index);
+          // Row indices are positions in the visible flat list (which can
+          // contain child rows), so map both ends back to root positions.
+          const rootOf = (rowIndex: number) => {
+            const row = filtered[rowIndex];
+            if (!row) return -1;
+            return sortedRoots.findIndex(
+              (r) =>
+                r.id === row.id ||
+                flattenTree([r]).some((c) => c.id === row.id),
+            );
+          };
+          const from = rootOf(initialIndex);
+          const to = rootOf(index);
+          if (from < 0 || to < 0 || from === to) return;
+          moveRoot(from, to);
         }}
       >
         <div className='bg-card rounded-xl border border-border shadow-sm overflow-hidden'>
@@ -541,6 +618,8 @@ export default function CategoriesPage() {
                   cat={cat}
                   index={index}
                   isDraggable={cat.depth === 0 && !isDndDisabled}
+                  expanded={!collapsedIds.has(cat.id)}
+                  onToggle={toggleCollapsed}
                   onEdit={openEdit}
                   onDelete={(id) => setDeleteId(id)}
                   onAddChild={openCreate}
