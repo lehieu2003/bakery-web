@@ -1,247 +1,22 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import {
-  Plus,
-  Search,
-  Edit,
-  Trash2,
-  Loader2,
-  ChevronRight,
-  ChevronDown,
-  ChevronsDownUp,
-  ChevronsUpDown,
-  FolderOpen,
-  GripVertical,
-  Save,
-  RotateCcw,
-} from 'lucide-react';
+import { Plus, Search, Loader2, ChevronsDownUp, ChevronsUpDown, GripVertical, Save, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from '@/components/ui/dialog';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import {
-  useCategories,
-  useCreateCategory,
-  useUpdateCategory,
-  useDeleteCategory,
-  categoryKeys,
-} from '@/hooks/admin/use-categories';
+import { useCategories, useCreateCategory, useUpdateCategory, useDeleteCategory, categoryKeys } from '@/hooks/admin/use-categories';
 import { useQueryClient } from '@tanstack/react-query';
-import { ImageUpload } from '@/components/image-upload';
 import { DragDropProvider } from '@dnd-kit/react';
-import { useSortable, isSortable } from '@dnd-kit/react/sortable';
+import { isSortable } from '@dnd-kit/react/sortable';
 import { toast } from 'sonner';
 import type { Category } from '@/types/api.types';
 import { slugify } from '@/lib/slug';
 import { MAX_CATEGORY_LEVEL } from '@/lib/category-depth';
 
-/** Flatten tree into a list with depth info */
-function flattenTree(
-  categories: Category[],
-  depth = 0,
-  collapsedIds?: Set<string>,
-): (Category & { depth: number })[] {
-  const result: (Category & { depth: number })[] = [];
-  for (const cat of categories) {
-    result.push({ ...cat, depth });
-    if (cat.children && cat.children.length > 0 && !collapsedIds?.has(cat.id)) {
-      result.push(...flattenTree(cat.children, depth + 1, collapsedIds));
-    }
-  }
-  return result;
-}
-
-/** Ids of every category that has children (the only ones that can collapse). */
-function collectParentIds(categories: Category[]): string[] {
-  const ids: string[] = [];
-  for (const cat of categories) {
-    if (cat.children && cat.children.length > 0) {
-      ids.push(cat.id, ...collectParentIds(cat.children));
-    }
-  }
-  return ids;
-}
-
-// ---------- Sortable Row ----------
-function SortableCategoryRow({
-  cat,
-  index,
-  isDraggable,
-  expanded,
-  onToggle,
-  onEdit,
-  onDelete,
-  onAddChild,
-}: {
-  cat: Category & { depth: number };
-  index: number;
-  isDraggable: boolean;
-  expanded: boolean;
-  onToggle: (id: string) => void;
-  onEdit: (c: Category) => void;
-  onDelete: (id: string) => void;
-  onAddChild: (parentId: string) => void;
-}) {
-  const { ref, handleRef, isDragging } = useSortable({
-    id: cat.id,
-    index,
-    disabled: !isDraggable,
-  });
-
-  return (
-    <tr
-      ref={ref}
-      className={`border-b border-border transition-colors ${
-        isDragging
-          ? 'bg-primary/5 shadow-lg ring-1 ring-primary/20 opacity-80'
-          : 'hover:bg-muted/20'
-      }`}
-    >
-      {/* Drag handle */}
-      <td className='px-3 py-3.5 w-8'>
-        {isDraggable ? (
-          <button
-            ref={handleRef}
-            className='p-1 rounded text-muted-foreground/40 hover:text-muted-foreground cursor-grab active:cursor-grabbing touch-none'
-            aria-label='Kéo để sắp xếp'
-          >
-            <GripVertical size={14} />
-          </button>
-        ) : (
-          <span className='block w-6' />
-        )}
-      </td>
-
-      {/* Image */}
-      <td className='px-3 py-3.5 w-12'>
-        {cat.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={cat.imageUrl}
-            alt={cat.name}
-            className='w-9 h-9 rounded-md object-cover border border-border'
-          />
-        ) : (
-          <div className='w-9 h-9 rounded-md bg-muted flex items-center justify-center'>
-            <FolderOpen size={14} className='text-muted-foreground/40' />
-          </div>
-        )}
-      </td>
-
-      {/* Name */}
-      <td className='px-4 py-3.5'>
-        <div
-          className='flex items-center gap-2'
-          style={{ paddingLeft: `${cat.depth * 20}px` }}
-        >
-          {cat.children && cat.children.length > 0 ? (
-            <button
-              type='button'
-              onClick={() => onToggle(cat.id)}
-              className='p-0.5 rounded hover:bg-muted text-muted-foreground shrink-0'
-              aria-label={expanded ? 'Thu gọn danh mục con' : 'Mở danh mục con'}
-              aria-expanded={expanded}
-            >
-              {expanded ? (
-                <ChevronDown size={14} />
-              ) : (
-                <ChevronRight size={14} />
-              )}
-            </button>
-          ) : (
-            <span className='inline-block w-[18px] shrink-0' />
-          )}
-          {cat.depth === 0 && (
-            <FolderOpen size={14} className='text-primary/60 shrink-0' />
-          )}
-          <p className='text-xs font-medium text-foreground'>{cat.name}</p>
-          {!cat.isActive && (
-            <span className='px-1.5 py-0.5 rounded text-[9px] bg-muted text-muted-foreground'>
-              Inactive
-            </span>
-          )}
-        </div>
-      </td>
-
-      {/* Slug */}
-      <td className='px-4 py-3.5 hidden sm:table-cell'>
-        <p className='text-xs text-muted-foreground font-mono'>{cat.slug}</p>
-      </td>
-
-      {/* Description */}
-      <td className='px-4 py-3.5 hidden md:table-cell'>
-        <p className='text-xs text-muted-foreground truncate max-w-[180px]'>
-          {cat.description || '—'}
-        </p>
-      </td>
-
-      {/* Products */}
-      <td className='px-4 py-3.5'>
-        <span className='text-xs text-muted-foreground'>
-          {cat._count?.products || 0}
-        </span>
-      </td>
-
-      {/* Order */}
-      <td className='px-4 py-3.5'>
-        <span className='text-xs text-muted-foreground tabular-nums'>
-          {cat.displayOrder}
-        </span>
-      </td>
-
-      {/* Actions */}
-      <td className='px-4 py-3.5'>
-        <div className='flex items-center gap-1 justify-end'>
-          {cat.depth < 2 && (
-            <button
-              onClick={() => onAddChild(cat.id)}
-              className='p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground'
-              title='Thêm danh mục con'
-            >
-              <Plus size={13} />
-            </button>
-          )}
-          <button
-            onClick={() => onEdit(cat)}
-            className='p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground'
-          >
-            <Edit size={13} />
-          </button>
-          <button
-            onClick={() => onDelete(cat.id)}
-            className='p-1.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive'
-          >
-            <Trash2 size={13} />
-          </button>
-        </div>
-      </td>
-    </tr>
-  );
-}
+import { flattenTree, collectParentIds } from '@/components/admin/categories/tree-utils';
+import SortableCategoryRow from '@/components/admin/categories/SortableCategoryRow';
+import CategoryFormDialog from '@/components/admin/categories/CategoryFormDialog';
+import DeleteCategoryDialog from '@/components/admin/categories/DeleteCategoryDialog';
 
 // ---------- Main Page ----------
 export default function CategoriesPage() {
@@ -652,141 +427,35 @@ export default function CategoriesPage() {
       </DragDropProvider>
 
       {/* Create/Edit dialog */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className='max-w-sm'>
-          <DialogHeader>
-            <DialogTitle className='font-serif text-base'>
-              {editCat ? 'Sửa danh mục' : 'Thêm danh mục'}
-            </DialogTitle>
-          </DialogHeader>
-          <div className='space-y-3 py-2'>
-            <div>
-              <Label className='text-xs font-medium'>Ảnh danh mục</Label>
-              <div className='mt-1.5'>
-                <ImageUpload
-                  folder='categories'
-                  currentImage={formImageUrl || undefined}
-                  onUploadComplete={(url) => setFormImageUrl(url)}
-                  onDelete={() => setFormImageUrl('')}
-                  className='[&>button]:h-32 [&_.relative]:h-32'
-                />
-              </div>
-            </div>
-            <div>
-              <Label className='text-xs font-medium'>Danh mục cha</Label>
-              <Select
-                value={formParentId || '_none'}
-                onValueChange={(v) => setFormParentId(v === '_none' ? '' : v)}
-              >
-                <SelectTrigger className='h-9 text-xs mt-1.5'>
-                  <SelectValue placeholder='Không có (danh mục gốc)' />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='_none' className='text-xs'>
-                    Không có (danh mục gốc)
-                  </SelectItem>
-                  {parentOptions.map((c) => (
-                    <SelectItem key={c.id} value={c.id} className='text-xs'>
-                      {'—'.repeat(c.depth)} {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label className='text-xs font-medium'>Tên</Label>
-              <Input
-                className='h-9 text-sm mt-1.5'
-                placeholder='Tên danh mục'
-                value={formName}
-                onChange={(e) => {
-                  setFormName(e.target.value);
-                  if (!editCat) {
-                    setFormSlug(slugify(e.target.value));
-                  }
-                }}
-              />
-            </div>
-            <div>
-              <Label className='text-xs font-medium'>Slug</Label>
-              <Input
-                className='h-9 text-xs mt-1.5 font-mono'
-                value={formSlug}
-                onChange={(e) => setFormSlug(slugify(e.target.value))}
-              />
-            </div>
-            <div>
-              <Label className='text-xs font-medium'>Mô tả</Label>
-              <Input
-                className='h-9 text-sm mt-1.5'
-                placeholder='Mô tả (tuỳ chọn)'
-                value={formDescription}
-                onChange={(e) => setFormDescription(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label className='text-xs font-medium'>Thứ tự hiển thị</Label>
-              <Input
-                type='number'
-                className='h-9 text-sm mt-1.5 w-24'
-                value={formDisplayOrder}
-                onChange={(e) =>
-                  setFormDisplayOrder(parseInt(e.target.value) || 0)
-                }
-              />
-            </div>
-          </div>
-          <DialogFooter className='gap-2'>
-            <Button
-              variant='outline'
-              size='sm'
-              className='text-xs h-8'
-              onClick={() => setDialogOpen(false)}
-            >
-              Huỷ
-            </Button>
-            <Button
-              size='sm'
-              className='text-xs h-8'
-              onClick={handleSave}
-              disabled={createMutation.isPending || updateMutation.isPending}
-            >
-              {(createMutation.isPending || updateMutation.isPending) && (
-                <Loader2 className='w-3 h-3 animate-spin mr-1' />
-              )}
-              {editCat ? 'Cập nhật' : 'Tạo mới'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CategoryFormDialog
+        dialogOpen={dialogOpen}
+        setDialogOpen={setDialogOpen}
+        editCat={editCat}
+        formName={formName}
+        setFormName={setFormName}
+        formSlug={formSlug}
+        setFormSlug={setFormSlug}
+        formDescription={formDescription}
+        setFormDescription={setFormDescription}
+        formDisplayOrder={formDisplayOrder}
+        setFormDisplayOrder={setFormDisplayOrder}
+        formParentId={formParentId}
+        setFormParentId={setFormParentId}
+        formImageUrl={formImageUrl}
+        setFormImageUrl={setFormImageUrl}
+        createMutation={createMutation}
+        updateMutation={updateMutation}
+        parentOptions={parentOptions}
+        handleSave={handleSave}
+      />
 
       {/* Delete confirm */}
-      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className='font-serif text-base'>
-              Xóa danh mục?
-            </AlertDialogTitle>
-            <AlertDialogDescription className='text-xs'>
-              Danh mục sẽ bị xoá vĩnh viễn. Đảm bảo không còn sản phẩm hoặc danh
-              mục con bên trong.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className='text-xs h-8'>Huỷ</AlertDialogCancel>
-            <AlertDialogAction
-              className='text-xs h-8 bg-destructive hover:bg-destructive/90 text-destructive-foreground'
-              onClick={() => deleteId && handleDelete(deleteId)}
-              disabled={deleteMutation.isPending}
-            >
-              {deleteMutation.isPending && (
-                <Loader2 className='w-3 h-3 animate-spin mr-1' />
-              )}
-              Xóa
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteCategoryDialog
+        deleteId={deleteId}
+        setDeleteId={setDeleteId}
+        deleteMutation={deleteMutation}
+        handleDelete={handleDelete}
+      />
     </>
   );
 }
