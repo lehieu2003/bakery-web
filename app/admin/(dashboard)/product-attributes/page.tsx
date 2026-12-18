@@ -329,7 +329,7 @@ export default function ProductAttributesPage() {
 
           <div className='grid gap-4 py-2 md:grid-cols-2'>
             <div className='space-y-2'>
-              <Label className='text-xs font-medium'>Name</Label>
+              <Label className='text-xs font-medium'>Name<span className='text-red-500'> *</span></Label>
               <Input
                 value={name}
                 onChange={(event) => {
@@ -374,7 +374,7 @@ export default function ProductAttributesPage() {
               />
             </div>
             <div className='space-y-2'>
-              <Label className='text-xs font-medium'>Code</Label>
+              <Label className='text-xs font-medium'>Code<span className='text-red-500'> *</span></Label>
               <Input
                 value={code}
                 onChange={(event) => setCode(event.target.value)}
@@ -454,7 +454,12 @@ export default function ProductAttributesPage() {
               size='sm'
               className='h-8 text-xs'
               onClick={handleSave}
-              disabled={createMutation.isPending || updateMutation.isPending}
+              disabled={
+                createMutation.isPending ||
+                updateMutation.isPending ||
+                !name.trim() ||
+                !code.trim()
+              }
             >
               {(createMutation.isPending || updateMutation.isPending) && (
                 <Loader2 className='mr-1 h-3 w-3 animate-spin' />
