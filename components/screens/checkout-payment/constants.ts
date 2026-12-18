@@ -20,10 +20,4 @@ export const PAYMENT_METHODS = [
     icon: CreditCard,
     desc: 'Thanh toán qua VNPAY (QR code, thẻ ATM, Visa, MasterCard)',
   },
-  {
-    id: 'BANK_TRANSFER' as const,
-    label: 'Chuyển khoản ngân hàng',
-    icon: Wallet,
-    desc: 'Chuyển khoản và xác nhận thanh toán sau khi đặt bánh',
-  },
 ];
