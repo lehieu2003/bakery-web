@@ -28,7 +28,7 @@ export function useCheckoutPaymentState() {
     : membershipBenefitsQuery.data?.benefits.eligibility?.message ??
       'Tạm thời không hiển thị được ưu đãi thành viên.';
   const [payMethod, setPayMethod] = useState<
-    'COD' | 'MOMO' | 'VNPAY' | 'BANK_TRANSFER'
+    'COD' | 'MOMO' | 'VNPAY'
   >('COD');
   const [incentiveCodeInput, setIncentiveCodeInput] = useState('');
   const [selectedIncentiveCodes, setSelectedIncentiveCodes] = useState<string[]>([]);

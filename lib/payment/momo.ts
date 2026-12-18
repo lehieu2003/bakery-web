@@ -10,9 +10,10 @@ const MOMO_CONFIG = {
   accessKey: process.env.MOMO_ACCESS_KEY || '',
   secretKey: process.env.MOMO_SECRET_KEY || '',
   endpoint:
-    process.env.NODE_ENV === 'production'
+    process.env.MOMO_ENDPOINT ||
+    (process.env.NODE_ENV === 'production'
       ? 'https://payment.momo.vn/v2/gateway/api/create'
-      : 'https://test-payment.momo.vn/v2/gateway/api/create',
+      : 'https://test-payment.momo.vn/v2/gateway/api/create'),
 };
 
 /** The checkout request waits on this call, so it must not hang. */
