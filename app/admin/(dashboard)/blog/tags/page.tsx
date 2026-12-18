@@ -167,7 +167,7 @@ export default function BlogTagsAdminPage() {
           </DialogHeader>
           <div className='space-y-4 py-2'>
             <div>
-              <Label className='text-xs font-medium'>Tên *</Label>
+              <Label className='text-xs font-medium'>Tên<span className='text-red-500'> *</span></Label>
               <Input
                 className='h-8 text-xs mt-1.5'
                 value={formName}
@@ -201,7 +201,11 @@ export default function BlogTagsAdminPage() {
               size='sm'
               className='text-xs h-8'
               onClick={handleSave}
-              disabled={createMutation.isPending || updateMutation.isPending}
+              disabled={
+                createMutation.isPending ||
+                updateMutation.isPending ||
+                !formName.trim()
+              }
             >
               {(createMutation.isPending || updateMutation.isPending) && (
                 <Loader2 className='w-3 h-3 animate-spin mr-1' />

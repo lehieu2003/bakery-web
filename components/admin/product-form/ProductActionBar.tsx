@@ -23,6 +23,7 @@ export default function ProductActionBar({
   updateMutation: ReturnType<typeof useUpdateProduct>;
 }) {
   const router = useRouter();
+  const { isValid } = form.formState;
 
   return (
         <div className='sticky bottom-0 left-0 right-0 bg-card border-t border-border py-3 flex items-center justify-between mt-6 -mx-4 md:-mx-6 px-4 md:px-6'>
@@ -43,7 +44,7 @@ export default function ProductActionBar({
               size='sm'
               className='text-xs h-8 gap-1.5'
               onClick={form.handleSubmit((values) => handleSave(values, false))}
-              disabled={createMutation.isPending || updateMutation.isPending || uploadingImages}
+              disabled={createMutation.isPending || updateMutation.isPending || uploadingImages || !isValid}
             >
               <Save size={12} />
               Save Draft
@@ -53,7 +54,7 @@ export default function ProductActionBar({
               size='sm'
               className='text-xs h-8 gap-1.5'
               onClick={form.handleSubmit((values) => handleSave(values, true))}
-              disabled={createMutation.isPending || updateMutation.isPending || uploadingImages}
+              disabled={createMutation.isPending || updateMutation.isPending || uploadingImages || !isValid}
             >
               {createMutation.isPending || updateMutation.isPending || uploadingImages ? (
                 <>

@@ -62,6 +62,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
   // React Hook Form
   const form = useForm<z.infer<typeof productSchema>>({
     resolver: zodResolver(productSchema),
+    mode: 'onChange',
     defaultValues: {
       name: '',
       slug: '',
@@ -142,7 +143,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
   useEffect(() => {
     if (slugEdited || !nameValue) return;
     const s = slugify(nameValue);
-    form.setValue('slug', s);
+    form.setValue('slug', s, { shouldValidate: true });
   }, [nameValue, slugEdited, form]);
 
   // Get categories from API (filter active ones)

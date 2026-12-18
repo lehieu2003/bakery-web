@@ -96,7 +96,7 @@ export default function CategoryFormDialog({
               </Select>
             </div>
             <div>
-              <Label className='text-xs font-medium'>Tên</Label>
+              <Label className='text-xs font-medium'>Tên<span className='text-red-500'> *</span></Label>
               <Input
                 className='h-9 text-sm mt-1.5'
                 placeholder='Tên danh mục'
@@ -151,7 +151,11 @@ export default function CategoryFormDialog({
               size='sm'
               className='text-xs h-8'
               onClick={handleSave}
-              disabled={createMutation.isPending || updateMutation.isPending}
+              disabled={
+                createMutation.isPending ||
+                updateMutation.isPending ||
+                !formName.trim()
+              }
             >
               {(createMutation.isPending || updateMutation.isPending) && (
                 <Loader2 className='w-3 h-3 animate-spin mr-1' />

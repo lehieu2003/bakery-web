@@ -51,6 +51,16 @@ function AdminCouponsPageContent() {
   }
 
   const coupons = couponsQuery.data ?? [];
+  const trimmedCode = code.trim();
+  const numericFormValue = Number(value);
+  const canCreate =
+    trimmedCode.length >= 3 &&
+    trimmedCode.length <= 40 &&
+    Number.isFinite(numericFormValue) &&
+    numericFormValue > 0 &&
+    Boolean(startAt) &&
+    Boolean(endAt) &&
+    new Date(endAt) > new Date(startAt);
 
   function openDialog() {
     setCode('');
@@ -229,7 +239,7 @@ function AdminCouponsPageContent() {
             <div className='space-y-4'>
               <div>
                 <label className='text-xs font-semibold text-muted-foreground uppercase'>
-                  Mã coupon *
+                  Mã coupon<span className='text-red-500'> *</span>
                 </label>
                 <input
                   placeholder='Ví dụ: SAVE10'
@@ -257,8 +267,9 @@ function AdminCouponsPageContent() {
               <div>
                 <label className='text-xs font-semibold text-muted-foreground uppercase'>
                   {type === 'PERCENTAGE'
-                    ? 'Phần trăm giảm *'
-                    : 'Số tiền giảm (VND) *'}
+                    ? 'Phần trăm giảm'
+                    : 'Số tiền giảm (VND)'}
+                  <span className='text-red-500'> *</span>
                 </label>
                 <input
                   aria-label={
@@ -275,7 +286,7 @@ function AdminCouponsPageContent() {
               <div className='grid grid-cols-2 gap-3'>
                 <div>
                   <label className='text-xs font-semibold text-muted-foreground uppercase'>
-                    Bắt đầu
+                    Bắt đầu<span className='text-red-500'> *</span>
                   </label>
                   <input
                     type='datetime-local'
@@ -287,7 +298,7 @@ function AdminCouponsPageContent() {
                 </div>
                 <div>
                   <label className='text-xs font-semibold text-muted-foreground uppercase'>
-                    Kết thúc
+                    Kết thúc<span className='text-red-500'> *</span>
                   </label>
                   <input
                     type='datetime-local'
@@ -319,7 +330,7 @@ function AdminCouponsPageContent() {
               </button>
               <button
                 onClick={() => void handleCreate()}
-                disabled={createCoupon.isPending}
+                disabled={createCoupon.isPending || !canCreate}
                 className='rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-60'
               >
                 {createCoupon.isPending ? 'Creating...' : 'Create'}

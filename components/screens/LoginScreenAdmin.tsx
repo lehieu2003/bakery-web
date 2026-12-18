@@ -22,8 +22,8 @@ export default function LoginScreenAdmin() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
-  } = useForm<LoginRequest>();
+    formState: { errors, isValid },
+  } = useForm<LoginRequest>({ mode: 'onChange' });
 
   const signedIn = (user: User) => {
     setUser(user);
@@ -81,7 +81,7 @@ export default function LoginScreenAdmin() {
                 htmlFor='email'
                 className='text-sm font-medium text-foreground'
               >
-                Email
+                Email<span className='text-red-500'> *</span>
               </label>
               <input
                 id='email'
@@ -112,7 +112,7 @@ export default function LoginScreenAdmin() {
                 htmlFor='password'
                 className='text-sm font-medium text-foreground'
               >
-                Password
+                Password<span className='text-red-500'> *</span>
               </label>
               <div className='relative'>
                 <input
@@ -158,7 +158,7 @@ export default function LoginScreenAdmin() {
 
             <button
               type='submit'
-              disabled={loginMutation.isPending}
+              disabled={loginMutation.isPending || !isValid}
               className='w-full h-11 rounded-full bg-primary text-white text-sm font-semibold tracking-wide shadow-sm hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed'
             >
               {loginMutation.isPending ? 'Signing In...' : 'Sign In'}

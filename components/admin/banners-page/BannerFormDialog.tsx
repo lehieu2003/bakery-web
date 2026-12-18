@@ -46,7 +46,7 @@ export default function BannerFormDialog({
           </DialogHeader>
           <div className='space-y-3 py-2 max-h-[60vh] overflow-y-auto'>
             <div>
-              <Label className='text-xs font-medium'>Banner Image</Label>
+              <Label className='text-xs font-medium'>Banner Image<span className='text-red-500'> *</span></Label>
               <ImageUpload
                 onUploadComplete={(url) => {
                   setFormImage(url);
@@ -61,7 +61,7 @@ export default function BannerFormDialog({
             </div>
 
             <div>
-              <Label className='text-xs font-medium'>Title</Label>
+              <Label className='text-xs font-medium'>Title<span className='text-red-500'> *</span></Label>
               <Input
                 className='h-8 text-xs mt-1.5'
                 value={formTitle}
@@ -119,7 +119,12 @@ export default function BannerFormDialog({
               size='sm'
               className='text-xs h-8'
               onClick={handleSave}
-              disabled={createMutation.isPending || updateMutation.isPending}
+              disabled={
+                createMutation.isPending ||
+                updateMutation.isPending ||
+                !formTitle.trim() ||
+                !formImage
+              }
             >
               {(createMutation.isPending || updateMutation.isPending) && (
                 <Loader2 className='w-3 h-3 animate-spin mr-1' />

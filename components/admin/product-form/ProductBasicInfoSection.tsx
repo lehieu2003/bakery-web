@@ -68,7 +68,7 @@ export default function ProductBasicInfoSection({
               name='name'
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className='text-xs font-medium'>Name</FormLabel>
+                  <FormLabel className='text-xs font-medium'>Name<span className='text-red-500'> *</span></FormLabel>
                   <FormControl>
                     <Input
                       className='h-9 text-sm'
@@ -87,7 +87,7 @@ export default function ProductBasicInfoSection({
               name='slug'
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className='text-xs font-medium'>Slug</FormLabel>
+                  <FormLabel className='text-xs font-medium'>Slug<span className='text-red-500'> *</span></FormLabel>
                   <FormControl>
                     <Input
                       className='h-9 text-sm font-mono'
@@ -112,7 +112,7 @@ export default function ProductBasicInfoSection({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className='text-xs font-medium'>
-                      Category
+                      Category<span className='text-red-500'> *</span>
                     </FormLabel>
                     <Select
                       value={field.value?.[0] || ''}
@@ -165,7 +165,7 @@ export default function ProductBasicInfoSection({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className='text-xs font-medium'>
-                      Price (VND)
+                      Price (VND)<span className='text-red-500'> *</span>
                     </FormLabel>
                     <FormControl>
                       <Input
