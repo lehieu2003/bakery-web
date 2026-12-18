@@ -60,7 +60,7 @@ export default function BlogPostFormDialog({
           <div className='space-y-4 py-2'>
             {/* Title */}
             <div>
-              <Label className='text-xs font-medium'>Tiêu đề *</Label>
+              <Label className='text-xs font-medium'>Tiêu đề<span className='text-red-500'> *</span></Label>
               <Input
                 className='h-8 text-xs mt-1.5'
                 value={formTitle}
@@ -96,7 +96,7 @@ export default function BlogPostFormDialog({
 
             {/* Content */}
             <div>
-              <Label className='text-xs font-medium'>Nội dung *</Label>
+              <Label className='text-xs font-medium'>Nội dung<span className='text-red-500'> *</span></Label>
               <Textarea
                 className='text-xs mt-1.5 min-h-[200px]'
                 value={formContent}
@@ -224,7 +224,12 @@ export default function BlogPostFormDialog({
               size='sm'
               className='text-xs h-8'
               onClick={handleSave}
-              disabled={createMutation.isPending || updateMutation.isPending}
+              disabled={
+                createMutation.isPending ||
+                updateMutation.isPending ||
+                !formTitle.trim() ||
+                !formContent.trim()
+              }
             >
               {(createMutation.isPending || updateMutation.isPending) && (
                 <Loader2 className='w-3 h-3 animate-spin mr-1' />
