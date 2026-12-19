@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   checkIpRateLimit,
+  getClientIp,
   enforceIpRateLimit,
   RATE_LIMITS,
   __resetIpRateLimitForTests,
@@ -88,4 +89,16 @@ test('enforceIpRateLimit reads the client IP from headers', () => {
   const blocked = enforceIpRateLimit(request, 'orders', ORDERS, now);
   assert.equal(blocked.ok, false);
   if (!blocked.ok) assert.ok(blocked.retryAfterSec > 0);
+});
+
+test('CF-Connecting-IP wins over a client-supplied X-Forwarded-For', () => {
+  const request = new Request('http://localhost', {
+    headers: {
+      'cf-connecting-ip': '203.0.113.7',
+      'x-forwarded-for': '6.6.6.6, 203.0.113.7',
+      'x-real-ip': '7.7.7.7',
+    },
+  });
+
+  assert.equal(getClientIp(request), '203.0.113.7');
 });

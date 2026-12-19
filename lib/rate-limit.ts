@@ -125,6 +125,13 @@ export function validateEmail(email: string): {
  * Get client IP from request (works with proxies)
  */
 export function getClientIp(request: Request): string {
+  // Set by Cloudflare, which overwrites any value the client sent. It appends
+  // to X-Forwarded-For instead, so that header's first entry can be forged.
+  const cloudflareIp = request.headers.get('cf-connecting-ip');
+  if (cloudflareIp) {
+    return cloudflareIp.trim();
+  }
+
   const forwardedFor = request.headers.get('x-forwarded-for');
   if (forwardedFor) {
     return forwardedFor.split(',')[0].trim();
