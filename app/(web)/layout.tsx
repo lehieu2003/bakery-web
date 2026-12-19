@@ -10,7 +10,12 @@ import {
 import { Suspense } from 'react';
 import type { Category } from '@/types/api.types';
 
-async function getCategories(): Promise<Category[]> {
+// Render on every request. Without this Next prerenders the layout during
+// `docker build`, where there is no database, and bakes an empty category list
+// into the cached HTML (navbar shows only its hard-coded links after a deploy).
+export const dynamic = 'force-dynamic';
+
+async function getCategories(): Promise<Category[] | null> {
   try {
     const categories = await prisma.category.findMany({
       where: { isActive: true },
@@ -34,8 +39,11 @@ async function getCategories(): Promise<Category[]> {
     return categories.filter(
       (c) => c.parentId === null,
     ) as unknown as Category[];
-  } catch {
-    return [];
+  } catch (error) {
+    // null (not []) so a DB failure is not mistaken for "no categories" and
+    // cached as fresh data; the client then fetches /api/public/categories.
+    console.error('Failed to load navbar categories', error);
+    return null;
   }
 }
 
@@ -49,11 +57,13 @@ export default async function WebLayout({
   const categories = await getCategories();
 
   // Pre-fill the React Query cache so the client never needs to fetch categories
-  await queryClient.prefetchQuery({
-    queryKey: ['categories'],
-    queryFn: () => Promise.resolve(categories),
-    staleTime: 10 * 60 * 1000,
-  });
+  if (categories) {
+    await queryClient.prefetchQuery({
+      queryKey: ['categories'],
+      queryFn: () => Promise.resolve(categories),
+      staleTime: 10 * 60 * 1000,
+    });
+  }
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
