@@ -4,6 +4,15 @@ import { OtpPurpose } from '@prisma/client';
 
 const OTP_EXPIRY_MINUTES = 5;
 const MAX_ATTEMPTS = 5;
+const RESEND_COOLDOWN_MS = 60 * 1000;
+
+/** Another code was issued to this address moments ago. */
+export class OtpCooldownError extends Error {
+  constructor(public retryAfter: number) {
+    super(`Vui lòng đợi ${retryAfter} giây trước khi gửi lại OTP`);
+    this.name = 'OtpCooldownError';
+  }
+}
 
 /**
  * Generate a random 6-digit OTP
@@ -27,7 +36,11 @@ export function verifyOtpHash(otp: string, hash: string): boolean {
 }
 
 /**
- * Create and store OTP verification record
+ * Create and store OTP verification record.
+ *
+ * Every send is its own row: the per-email limit and the cooldown count rows
+ * by `createdAt`. The lock makes the cooldown hold for concurrent requests,
+ * which can all pass the route's earlier checks.
  */
 export async function createOtpVerification(
   email: string,
@@ -35,39 +48,36 @@ export async function createOtpVerification(
   otp: string,
 ) {
   const otpHash = hashOtp(otp);
-  const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
 
-  // Check if there's a recent OTP for this email/purpose
-  const existing = await prisma.otpVerification.findFirst({
-    where: {
-      email,
-      purpose,
-      expiresAt: { gte: new Date() },
-      usedAt: null,
-    },
-    orderBy: { createdAt: 'desc' },
-  });
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${email}))`;
 
-  if (existing) {
-    // Update the existing record
-    return await prisma.otpVerification.update({
-      where: { id: existing.id },
+    const now = Date.now();
+    const latest = await tx.otpVerification.findFirst({
+      where: { email },
+      orderBy: { createdAt: 'desc' },
+    });
+    const waitMs = latest
+      ? latest.createdAt.getTime() + RESEND_COOLDOWN_MS - now
+      : 0;
+    if (waitMs > 0) {
+      throw new OtpCooldownError(Math.ceil(waitMs / 1000));
+    }
+
+    // Retire earlier codes, so using the new one cannot revive an old one.
+    await tx.otpVerification.updateMany({
+      where: { email, purpose, usedAt: null },
+      data: { expiresAt: new Date(0) },
+    });
+
+    return tx.otpVerification.create({
       data: {
+        email,
+        purpose,
         otpHash,
-        expiresAt,
-        attempts: 0, // Reset attempts on resend
+        expiresAt: new Date(now + OTP_EXPIRY_MINUTES * 60 * 1000),
       },
     });
-  }
-
-  // Create new record
-  return await prisma.otpVerification.create({
-    data: {
-      email,
-      purpose,
-      otpHash,
-      expiresAt,
-    },
   });
 }
 
@@ -100,14 +110,6 @@ export async function verifyOtp(
     };
   }
 
-  // Check if locked due to too many attempts
-  if (record.attempts >= MAX_ATTEMPTS) {
-    return {
-      success: false,
-      message: `Đã nhập sai quá nhiều lần. Vui lòng yêu cầu OTP mới`,
-    };
-  }
-
   // Check if OTP has expired
   if (record.expiresAt < new Date()) {
     return {
@@ -116,19 +118,24 @@ export async function verifyOtp(
     };
   }
 
+  // Take one attempt before comparing: the conditional update lets at most
+  // MAX_ATTEMPTS guesses through, however many arrive at once.
+  const claimed = await prisma.otpVerification.updateMany({
+    where: { id: record.id, usedAt: null, attempts: { lt: MAX_ATTEMPTS } },
+    data: { attempts: { increment: 1 } },
+  });
+  if (claimed.count === 0) {
+    return {
+      success: false,
+      message: `Đã nhập sai quá nhiều lần. Vui lòng yêu cầu OTP mới`,
+    };
+  }
+
   // Verify OTP hash
   const isValid = verifyOtpHash(otp, record.otpHash);
 
   if (!isValid) {
-    // Increment attempts
-    const newAttempts = record.attempts + 1;
-
-    await prisma.otpVerification.update({
-      where: { id: record.id },
-      data: { attempts: newAttempts },
-    });
-
-    const attemptsRemaining = Math.max(0, MAX_ATTEMPTS - newAttempts);
+    const attemptsRemaining = Math.max(0, MAX_ATTEMPTS - record.attempts - 1);
     return {
       success: false,
       message:
@@ -138,11 +145,14 @@ export async function verifyOtp(
     };
   }
 
-  // OTP is valid - mark as used
-  await prisma.otpVerification.update({
-    where: { id: record.id },
+  // Single use: of two concurrent correct submissions only one wins.
+  const used = await prisma.otpVerification.updateMany({
+    where: { id: record.id, usedAt: null },
     data: { usedAt: new Date() },
   });
+  if (used.count === 0) {
+    return { success: false, message: 'OTP không hợp lệ hoặc đã hết hạn' };
+  }
 
   return {
     success: true,

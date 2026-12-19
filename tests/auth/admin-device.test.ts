@@ -148,8 +148,10 @@ test('codes per account are capped, so a known password cannot mail-bomb', async
 });
 
 function verifyDeps(overrides: Partial<Awaited<ReturnType<VerifyDeps['findChallenge']>>> = {}) {
-  const calls = { failed: 0, trusted: [] as unknown[], alerts: 0 };
+  const calls = { claimed: 0, trusted: [] as unknown[], alerts: 0 };
   let used = false;
+  // The stored counter, which parallel requests share.
+  let attempts = overrides?.attempts ?? 0;
   const deps: VerifyDeps = {
     now: () => NOW,
     findChallenge: async () => ({
@@ -165,8 +167,11 @@ function verifyDeps(overrides: Partial<Awaited<ReturnType<VerifyDeps['findChalle
       user: { ...admin, isActive: true, emailVerifiedAt: NOW },
       ...overrides,
     }),
-    recordFailedAttempt: async () => {
-      calls.failed += 1;
+    claimAttempt: async () => {
+      if (attempts >= LOGIN_CHALLENGE_MAX_ATTEMPTS) return false;
+      attempts += 1;
+      calls.claimed += 1;
+      return true;
     },
     trustDevice: async (args) => {
       if (used) return false;
@@ -210,8 +215,24 @@ test('a wrong code counts an attempt and trusts nothing', async () => {
     deps,
   );
   assert.deepEqual(result, { ok: false, status: 400, error: 'Mã xác minh không đúng hoặc đã hết hạn' });
-  assert.equal(calls.failed, 1);
+  assert.equal(calls.claimed, 1);
   assert.equal(calls.trusted.length, 0);
+});
+
+test('parallel guesses cannot exceed the attempt limit', async () => {
+  // Every request reads attempts: 0 before any of them writes.
+  const { deps, calls } = verifyDeps();
+  const results = await Promise.all(
+    Array.from({ length: 30 }, () =>
+      verifySignInChallenge({ challengeId: 'ch-1', code: '000000', device: phone }, deps),
+    ),
+  );
+
+  assert.equal(calls.claimed, LOGIN_CHALLENGE_MAX_ATTEMPTS);
+  assert.equal(
+    results.filter((r) => !r.ok && r.status === 429).length,
+    30 - LOGIN_CHALLENGE_MAX_ATTEMPTS,
+  );
 });
 
 test('the code does not work from another device', async () => {
