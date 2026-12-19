@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { generateOtp, createOtpVerification } from '@/lib/otp';
+import { generateOtp, createOtpVerification, OtpCooldownError } from '@/lib/otp';
 import { emailService } from '@/lib/email';
 import {
   checkAuthRateLimit,
@@ -104,7 +104,19 @@ export async function handleResetPasswordRequest(
   // Always write OTP request state to make throttling effective
   // for both existing and non-existing emails.
   const otp = deps.generateOtp();
-  await deps.createOtpVerification(normalizedEmail, 'RESET_PASSWORD', otp);
+  try {
+    await deps.createOtpVerification(normalizedEmail, 'RESET_PASSWORD', otp);
+  } catch (error) {
+    if (!(error instanceof OtpCooldownError)) throw error;
+    return {
+      status: 429,
+      body: {
+        success: false,
+        error: error.message,
+        data: { retryAfter: error.retryAfter },
+      },
+    };
+  }
 
   const existingUser = await deps.findUserByEmail(normalizedEmail);
 

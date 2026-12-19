@@ -1,5 +1,5 @@
 import { hashOtp } from '@/lib/otp';
-import { type ClientPlatform, ADMIN_SESSION_DAYS, LOGIN_CHALLENGE_MAX_ATTEMPTS, hashDeviceId, type ClientDevice, describeDevice } from '@/lib/auth/admin-device/device';
+import { type ClientPlatform, ADMIN_SESSION_DAYS, hashDeviceId, type ClientDevice, describeDevice } from '@/lib/auth/admin-device/device';
 import { type SessionBinding, type SignInUser } from '@/lib/auth/admin-device/sign-in';
 import { prismaVerifyDeps } from '@/lib/auth/admin-device/wiring';
 
@@ -17,7 +17,11 @@ export type VerifyDeps = {
     userAgent: string | null;
     user: SignInUser & { isActive: boolean; emailVerifiedAt: Date | null };
   } | null>;
-  recordFailedAttempt: (id: string) => Promise<void>;
+  /**
+   * Takes one of the challenge's attempts, atomically. False when none are
+   * left, however many requests arrive at once.
+   */
+  claimAttempt: (id: string) => Promise<boolean>;
   /**
    * Marks the challenge used, makes its device the trusted one for the
    * platform and revokes the platform's other sessions — atomically.
@@ -59,7 +63,9 @@ export async function verifySignInChallenge(
   if (!challenge || challenge.usedAt || challenge.expiresAt < now) {
     return { ok: false, status: 410, error: INVALID_CODE };
   }
-  if (challenge.attempts >= LOGIN_CHALLENGE_MAX_ATTEMPTS) {
+  // Claimed before anything is compared, so a burst of guesses cannot all
+  // pass on the same stale count.
+  if (!(await deps.claimAttempt(challenge.id))) {
     return {
       ok: false,
       status: 429,
@@ -73,11 +79,9 @@ export async function verifySignInChallenge(
     hashDeviceId(deviceId) !== challenge.deviceIdHash
   ) {
     // Another device is trying to use this code.
-    await deps.recordFailedAttempt(challenge.id);
     return { ok: false, status: 400, error: INVALID_CODE };
   }
   if (!/^\d{6}$/.test(input.code) || hashOtp(input.code) !== challenge.otpHash) {
-    await deps.recordFailedAttempt(challenge.id);
     return { ok: false, status: 400, error: INVALID_CODE };
   }
   if (!challenge.user.isActive || !challenge.user.emailVerifiedAt) {
