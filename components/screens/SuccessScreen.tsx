@@ -15,9 +15,14 @@ import {
 
 interface SuccessScreenProps {
   orderNumber: string;
+  /** The gateway sent the customer back without a completed payment. */
+  paymentFailed?: boolean;
 }
 
-export default function SuccessScreen({ orderNumber }: SuccessScreenProps) {
+export default function SuccessScreen({
+  orderNumber,
+  paymentFailed = false,
+}: SuccessScreenProps) {
   const { user, isAuthenticated } = useAuth();
   const {
     data: orders = [],
@@ -41,16 +46,25 @@ export default function SuccessScreen({ orderNumber }: SuccessScreenProps) {
         matchedOrder.status,
       )
     : null;
-  const confirmationTitle = getConfirmationTitle({
-    isAuthenticated,
-    orderStatusLabel: orderStatus?.label,
-    paymentStatusLabel: paymentStatus?.label,
-  });
+  const confirmationTitle = paymentFailed
+    ? 'Thanh toán chưa thành công'
+    : getConfirmationTitle({
+        isAuthenticated,
+        orderStatusLabel: orderStatus?.label,
+        paymentStatusLabel: paymentStatus?.label,
+      });
 
   return (
     <div className='bg-background min-h-[70vh] flex items-center justify-center px-6 py-16'>
       <div className='w-full max-w-lg mx-auto'>
-        {/* Check icon */}
+        {/* Status icon */}
+        {paymentFailed ? (
+          <div className='flex justify-center mb-8'>
+            <div className='w-20 h-20 rounded-full bg-rose-50 border-2 border-rose-200 flex items-center justify-center text-3xl font-semibold text-rose-700'>
+              !
+            </div>
+          </div>
+        ) : (
         <div className='flex justify-center mb-8'>
           <div className='relative'>
             <div className='w-20 h-20 rounded-full bg-primary/10 border-2 border-primary/20 flex items-center justify-center animate-scale-in'>
@@ -75,13 +89,16 @@ export default function SuccessScreen({ orderNumber }: SuccessScreenProps) {
             />
           </div>
         </div>
+        )}
 
         <div className='text-center mb-8'>
           <h1 className='font-serif text-3xl font-semibold text-foreground mb-2'>
             {confirmationTitle}
           </h1>
           <p className='text-muted-foreground text-sm leading-relaxed max-w-sm mx-auto'>
-            {matchedOrder
+            {paymentFailed
+              ? 'Chúng tôi chưa nhận được thanh toán. Vui lòng kiểm tra lịch sử đơn hàng trước khi đặt lại.'
+              : matchedOrder
               ? 'Chi tiết đơn được đồng bộ từ lịch sử tài khoản của bạn.'
               : 'Đơn hàng đã được ghi nhận. Trạng thái có thể cập nhật sau khi cổng thanh toán xác nhận.'}
           </p>
@@ -162,7 +179,7 @@ export default function SuccessScreen({ orderNumber }: SuccessScreenProps) {
         </div>
 
         {/* Loyalty note */}
-        {user && matchedOrder && (
+        {user && matchedOrder && !paymentFailed && (
           <div className='bg-primary/8 border border-primary/20 rounded-2xl p-5 mb-4'>
             <div className='flex items-center justify-between mb-2'>
               <p className='font-serif text-sm font-semibold text-primary'>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handleVNPayCallbackRequest, type VNPayCallbackDeps } from '@/app/api/payment/vnpay/callback/route';
+import { buildVNPayReturnPath, handleVNPayCallbackRequest, type VNPayCallbackDeps } from '@/app/api/payment/vnpay/callback/route';
 import type { PaymentCallbackAuditPayload } from '@/lib/order-audit';
 import type { VNPayVerifyResult } from '@/lib/payment/vnpay';
 
@@ -225,4 +225,38 @@ test('VNPay callback rejects amount mismatch before applying transition', async 
     true,
   );
   assert.equal(callbackAuditEvents.at(-1)?.reason, 'amount_mismatch');
+});
+
+function returnDeps(over: { isValid?: boolean; status?: string | null }) {
+  return {
+    verifyCallback: () =>
+      ({ isValid: over.isValid ?? true, orderId: 'order-id-1' }) as never,
+    findPaymentByOrderId: async () =>
+      over.status === null
+        ? null
+        : ({ orderNumber: 'BK260101ABCD', status: over.status ?? 'PAID' } as never),
+  };
+}
+
+test('VNPay return sends a paid customer to the order number, not the internal id', async () => {
+  assert.equal(
+    await buildVNPayReturnPath({}, returnDeps({ status: 'PAID' })),
+    '/checkout/success?order=BK260101ABCD',
+  );
+});
+
+test('VNPay return flags a payment that did not go through', async () => {
+  assert.equal(
+    await buildVNPayReturnPath({}, returnDeps({ status: 'FAILED' })),
+    '/checkout/success?order=BK260101ABCD&paymentStatus=FAILED',
+  );
+});
+
+test('VNPay return reveals no order for a forged or unknown callback', async () => {
+  for (const over of [{ isValid: false }, { status: null }]) {
+    assert.equal(
+      await buildVNPayReturnPath({}, returnDeps(over)),
+      '/checkout/success?paymentStatus=FAILED',
+    );
+  }
 });

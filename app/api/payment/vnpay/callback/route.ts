@@ -403,6 +403,25 @@ export async function handleVNPayCallbackRequest(
   return { status: 200, body: { RspCode: '00', Message: 'Confirm Success' } };
 }
 
+/**
+ * Where the customer's browser goes after paying. The success page looks the
+ * order up by its number, and the outcome shown comes from the stored payment,
+ * not from the query string.
+ */
+export async function buildVNPayReturnPath(
+  queryParams: Record<string, unknown>,
+  deps: Pick<VNPayCallbackDeps, 'verifyCallback' | 'findPaymentByOrderId'> = defaultDeps,
+) {
+  const { isValid, orderId } = deps.verifyCallback(queryParams);
+  const payment = isValid && orderId ? await deps.findPaymentByOrderId(orderId) : null;
+
+  const params = new URLSearchParams();
+  if (payment?.orderNumber) params.set('order', payment.orderNumber);
+  if (payment?.status !== 'PAID') params.set('paymentStatus', 'FAILED');
+
+  return `/checkout/success?${params.toString()}`;
+}
+
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
@@ -417,10 +436,8 @@ export async function GET(request: NextRequest) {
     const acceptHeader = request.headers.get('accept') || '';
     if (acceptHeader.includes('text/html')) {
       const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-      const orderId = queryParams.vnp_TxnRef;
-      const isSuccess = queryParams.vnp_ResponseCode === '00';
       return NextResponse.redirect(
-        `${appUrl}/checkout/success?orderId=${orderId}&paymentStatus=${isSuccess ? 'PAID' : 'FAILED'}`,
+        `${appUrl}${await buildVNPayReturnPath(queryParams)}`,
       );
     }
 
