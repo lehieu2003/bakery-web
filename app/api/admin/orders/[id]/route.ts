@@ -106,6 +106,89 @@ const includeFields = {
   payment: true,
 };
 
+/** The order's status changed between the admin reading it and saving. */
+class OrderStatusConflictError extends Error {}
+
+export async function updateOrderWithLifecycleAndAudit({
+  orderId,
+  actor,
+  before,
+  payload,
+  metadata,
+}: Parameters<OrderByIdDeps['updateOrderWithLifecycleAndAudit']>[0]): Promise<OrderDetailRow> {
+  return prisma.$transaction(async (tx) => {
+    // `before` was read outside this transaction, and a payment callback or
+    // the expiry job may have moved the order since. A status change therefore
+    // applies only while the order is still where the admin saw it; this
+    // conditional write comes first, so a lost race changes nothing.
+    if (payload.status && payload.status !== before.status) {
+      let applied: boolean;
+      if (payload.status === 'CANCELLED') {
+        // Also gives the stock back, once.
+        applied = await cancelOrderAndRestoreStock(tx, orderId, {
+          onlyIfStatus: before.status as Exclude<OrderStatus, 'CANCELLED'>,
+        });
+      } else {
+        const moved = await tx.order.updateMany({
+          where: { id: orderId, status: before.status },
+          data: { status: payload.status },
+        });
+        applied = moved.count > 0;
+      }
+      if (!applied) throw new OrderStatusConflictError();
+    }
+    const updatedOrder = await tx.order.update({
+      where: { id: orderId },
+      data: {
+        customerName: payload.customerName,
+        customerPhone: payload.customerPhone,
+        customerEmail: payload.customerEmail,
+        customerAddress: payload.customerAddress,
+      },
+      include: includeFields,
+    });
+
+    if (payload.status && payload.status !== before.status) {
+      await applyCouponLifecycleForOrderStatus({
+        orderId,
+        status: payload.status,
+        reason:
+          payload.status === 'CANCELLED'
+            ? 'ADMIN_CANCELLED'
+            : 'ADMIN_STATUS_UPDATE',
+        tx,
+      });
+
+      await writeOrderAuditLogWithClient(tx, {
+        orderId,
+        mutationType: 'STATUS_UPDATE',
+        actorUserId: actor.id,
+        actorRole: actor.role,
+        beforeData: {
+          status: before.status,
+          customerName: before.customerName,
+          customerPhone: before.customerPhone,
+          customerEmail: before.customerEmail,
+          customerAddress: before.customerAddress,
+        },
+        afterData: {
+          status: updatedOrder.status,
+          customerName: updatedOrder.customerName,
+          customerPhone: updatedOrder.customerPhone,
+          customerEmail: updatedOrder.customerEmail,
+          customerAddress: updatedOrder.customerAddress,
+        },
+        metadata: {
+          note: metadata.note,
+          transition: `${before.status}->${updatedOrder.status}`,
+        },
+      });
+    }
+
+    return updatedOrder as OrderDetailRow;
+  });
+}
+
 const defaultDeps: OrderByIdDeps = {
   requireAdmin,
   findOrderById: (id) =>
@@ -115,70 +198,7 @@ const defaultDeps: OrderByIdDeps = {
       },
       include: includeFields,
     }),
-  updateOrderWithLifecycleAndAudit: async ({
-    orderId,
-    actor,
-    before,
-    payload,
-    metadata,
-  }) =>
-    prisma.$transaction(async (tx) => {
-      // Cancelling gives the stock back, once, before the general update
-      // rewrites the (already CANCELLED) status.
-      if (payload.status === 'CANCELLED' && before.status !== 'CANCELLED') {
-        await cancelOrderAndRestoreStock(tx, orderId);
-      }
-      const updatedOrder = await tx.order.update({
-        where: { id: orderId },
-        data: {
-          status: payload.status,
-          customerName: payload.customerName,
-          customerPhone: payload.customerPhone,
-          customerEmail: payload.customerEmail,
-          customerAddress: payload.customerAddress,
-        },
-        include: includeFields,
-      });
-
-      if (payload.status && payload.status !== before.status) {
-        await applyCouponLifecycleForOrderStatus({
-          orderId,
-          status: payload.status,
-          reason:
-            payload.status === 'CANCELLED'
-              ? 'ADMIN_CANCELLED'
-              : 'ADMIN_STATUS_UPDATE',
-          tx,
-        });
-
-        await writeOrderAuditLogWithClient(tx, {
-          orderId,
-          mutationType: 'STATUS_UPDATE',
-          actorUserId: actor.id,
-          actorRole: actor.role,
-          beforeData: {
-            status: before.status,
-            customerName: before.customerName,
-            customerPhone: before.customerPhone,
-            customerEmail: before.customerEmail,
-            customerAddress: before.customerAddress,
-          },
-          afterData: {
-            status: updatedOrder.status,
-            customerName: updatedOrder.customerName,
-            customerPhone: updatedOrder.customerPhone,
-            customerEmail: updatedOrder.customerEmail,
-            customerAddress: updatedOrder.customerAddress,
-          },
-          metadata: {
-            note: metadata.note,
-            transition: `${before.status}->${updatedOrder.status}`,
-          },
-        });
-      }
-
-      return updatedOrder as OrderDetailRow;
-    }),
+  updateOrderWithLifecycleAndAudit,
   notifyStatusChange: (order) => {
     const userId = typeof order.userId === 'string' ? order.userId : null;
     const orderNumber =
@@ -341,13 +361,25 @@ export async function handleAdminOrderPatchRequest(
     return { status: 200, body: { success: true, data: { order: existing } } };
   }
 
-  const order = await deps.updateOrderWithLifecycleAndAudit({
-    orderId: existing.id,
-    actor: admin,
-    before: existing,
-    payload: parsed.payload,
-    metadata: parsed.metadata,
-  });
+  let order: OrderDetailRow;
+  try {
+    order = await deps.updateOrderWithLifecycleAndAudit({
+      orderId: existing.id,
+      actor: admin,
+      before: existing,
+      payload: parsed.payload,
+      metadata: parsed.metadata,
+    });
+  } catch (error) {
+    if (!(error instanceof OrderStatusConflictError)) throw error;
+    return {
+      status: 409,
+      body: {
+        success: false,
+        error: 'Trạng thái đơn vừa thay đổi. Vui lòng tải lại trang rồi thử lại.',
+      },
+    };
+  }
 
   if (parsed.payload.status !== undefined) {
     deps.notifyStatusChange?.(order);
