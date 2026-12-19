@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
-import { generateOtp, createOtpVerification } from '@/lib/otp';
+import { generateOtp, createOtpVerification, OtpCooldownError } from '@/lib/otp';
 import { emailService } from '@/lib/email';
 import { hashPassword } from '@/lib/password';
 import {
@@ -143,6 +143,12 @@ export async function POST(request: Request) {
       data: registerOtpSentData(normalizedEmail),
     });
   } catch (error) {
+    if (error instanceof OtpCooldownError) {
+      return NextResponse.json(
+        { success: false, error: error.message, data: { retryAfter: error.retryAfter } },
+        { status: 429 },
+      );
+    }
     console.error('[auth.register] unhandled error', {
       requestId,
       error,

@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { emailService } from '@/lib/email';
-import { type ClientPlatform, LOGIN_CHALLENGE_TTL_MINUTES } from '@/lib/auth/admin-device/device';
+import { type ClientPlatform, LOGIN_CHALLENGE_MAX_ATTEMPTS, LOGIN_CHALLENGE_TTL_MINUTES } from '@/lib/auth/admin-device/device';
 import { type AdminDeviceDeps } from '@/lib/auth/admin-device/sign-in';
 import { type VerifyDeps } from '@/lib/auth/admin-device/verify';
 
@@ -87,11 +87,12 @@ export const prismaVerifyDeps: VerifyDeps = {
         },
       },
     }),
-  recordFailedAttempt: async (id) => {
-    await prisma.loginChallenge.update({
-      where: { id },
+  claimAttempt: async (id) => {
+    const claimed = await prisma.loginChallenge.updateMany({
+      where: { id, usedAt: null, attempts: { lt: LOGIN_CHALLENGE_MAX_ATTEMPTS } },
       data: { attempts: { increment: 1 } },
     });
+    return claimed.count > 0;
   },
   trustDevice: ({ challengeId, userId, platform, deviceIdHash, label, lastIp, at }) =>
     prisma.$transaction(async (tx) => {

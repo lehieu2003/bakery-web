@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { generateOtp, createOtpVerification } from '@/lib/otp';
+import { generateOtp, createOtpVerification, OtpCooldownError } from '@/lib/otp';
 import { emailService } from '@/lib/email';
 import {
   checkAuthRateLimit,
@@ -75,7 +75,19 @@ export async function handleDeleteAccountOtpRequest(deps: DeleteAccountOtpDeps) 
   }
 
   const otp = deps.generateOtp();
-  await deps.createOtpVerification(user.email, 'DELETE_ACCOUNT', otp);
+  try {
+    await deps.createOtpVerification(user.email, 'DELETE_ACCOUNT', otp);
+  } catch (error) {
+    if (!(error instanceof OtpCooldownError)) throw error;
+    return {
+      status: 429,
+      body: {
+        success: false,
+        error: error.message,
+        data: { retryAfter: error.retryAfter },
+      },
+    };
+  }
 
   try {
     await deps.sendOtp(user.email, otp);
