@@ -45,6 +45,7 @@ Ví dụ: `feature/orders-csv-export`, `fix/checkout-vnpay-callback`, `release/1
 - Mỗi commit một ý, build/test được. Không commit secret (`.env`), file build, thay đổi lạ không thuộc task.
 
 Hook `commit-msg` kiểm tra header; CI kiểm tra lại mọi commit trong PR và PR title.
+Hook `pre-commit` chặn commit có secret (token, API key, private key) bằng [gitleaks](https://github.com/gitleaks/gitleaks) — cài `brew install gitleaks`; chưa cài thì hook chỉ cảnh báo.
 
 ## Vòng đời một task
 
