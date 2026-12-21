@@ -1,0 +1,14 @@
+{
+  "maintenance": {
+    "enabled": false,
+    "message": null
+  },
+  "platforms": {
+    "android": {
+      "minimum_version": null,
+      "latest_version": "1.14.0",
+      "store_url": "https://github.com/lehieu2003/bakery-mobile/releases/latest",
+      "update_message": null
+    }
+  }
+}
