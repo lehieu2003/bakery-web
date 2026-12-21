@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Blocks a commit whose staged changes contain a secret (token, API key,
+# private key…), using gitleaks. Findings are shown redacted.
+# Skip once: git commit --no-verify · skip in this clone: git config hooks.gitleaks false
+# Without gitleaks installed it warns and lets the commit through; GitHub push
+# protection still checks on push.
+[ "$(git config --bool hooks.gitleaks)" = false ] && exit 0
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks not installed, secret check skipped (brew install gitleaks)." >&2
+  exit 0
+fi
+exec gitleaks git --pre-commit --staged --redact --no-banner --verbose
