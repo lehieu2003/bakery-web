@@ -264,7 +264,11 @@ export function buildMembershipBenefitsView(args: {
     },
     eligibility: {
       isHighestTier: false,
-      message: `Cần thêm ${pointsNeeded} điểm để lên hạng ${nextTier.label}.`,
+      // The level is raised by hand, so points can already be enough.
+      message:
+        pointsNeeded > 0
+          ? `Cần thêm ${pointsNeeded} điểm để lên hạng ${nextTier.label}.`
+          : `Bạn đã đủ điểm để lên hạng ${nextTier.label}.`,
     },
   };
 }

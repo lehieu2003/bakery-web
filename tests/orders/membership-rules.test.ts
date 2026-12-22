@@ -104,3 +104,18 @@ test('buildMembershipBenefitsView reports highest tier correctly', () => {
   assert.equal(result.nextTier, null);
   assert.equal(result.eligibility.isHighestTier, true);
 });
+
+test('buildMembershipBenefitsView says the next tier is reached instead of "0 points needed"', () => {
+  // The member level is set by hand, so points can pass the next tier's
+  // threshold before the level is raised.
+  const result = buildMembershipBenefitsView({
+    config,
+    memberLevel: 'SILVER',
+    points: 420,
+  });
+
+  assert.equal(result.currentTier.level, 'SILVER');
+  assert.equal(result.nextTier?.level, 'GOLD');
+  assert.equal(result.nextTier?.pointsNeeded, 0);
+  assert.equal(result.eligibility.message, 'Bạn đã đủ điểm để lên hạng Gold.');
+});

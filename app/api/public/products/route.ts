@@ -7,6 +7,10 @@ import {
   parseAttributeFilters,
 } from '@/lib/product-attributes';
 import { PUBLIC_PRODUCT_OMIT } from '@/lib/products/public-product-query';
+import {
+  findActiveProductIdsMatching,
+  foldVietnamese,
+} from '@/lib/products/accent-insensitive-search';
 
 const productInclude: Prisma.ProductInclude = {
   categories: {
@@ -48,6 +52,8 @@ type PublicProductsRouteDeps = {
   parseAttributeFilters: typeof parseAttributeFilters;
   buildProductAttributeWhere: typeof buildProductAttributeWhere;
   listActiveCategories: () => Promise<ActiveCategoryRow[]>;
+  /** Ids of active products matching an already folded keyword. */
+  findProductIdsMatching: (foldedTerm: string) => Promise<string[]>;
   findProducts: (args: FindProductsArgs) => Promise<unknown[]>;
   countProducts: (args: { where: Record<string, unknown> }) => Promise<number>;
 };
@@ -78,6 +84,7 @@ const defaultDeps: PublicProductsRouteDeps = {
         return rows;
       });
   },
+  findProductIdsMatching: findActiveProductIdsMatching,
   findProducts: (args) => prisma.product.findMany(publicProductsFindManyArgs(args)),
   countProducts: ({ where }) => prisma.product.count({ where }),
 };
@@ -150,13 +157,12 @@ export async function handleGetPublicProductsRequest(
     const categoryIds = [categoryId, ...descendantIds];
     where.categories = { some: { categoryId: { in: categoryIds } } };
   }
-  if (search) {
-    andConditions.push({
-      OR: [
-        { name: { contains: search, mode: 'insensitive' } },
-        { description: { contains: search, mode: 'insensitive' } },
-      ],
-    });
+  // Customers often type without Vietnamese accents ("banh mi"): the keyword
+  // and the product text are both compared in folded, accent-free form.
+  const foldedSearch = search ? foldVietnamese(search) : '';
+  if (foldedSearch) {
+    const matchingIds = await deps.findProductIdsMatching(foldedSearch);
+    andConditions.push({ id: { in: matchingIds } });
   }
   if (minPrice || maxPrice) {
     where.price = {
