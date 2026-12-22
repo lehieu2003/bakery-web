@@ -139,7 +139,7 @@ export function buildEmailHtml(args: {
   const safeContent = escapeHtml(args.content);
   const safeLinkUrl = normalizeSafeHttpUrl(args.linkUrl);
   const cta = safeLinkUrl
-    ? `<p><a href="${escapeHtml(safeLinkUrl)}" style="display:inline-block;padding:10px 16px;background:#111;color:#fff;text-decoration:none;border-radius:6px;">View details</a></p>`
+    ? `<p><a href="${escapeHtml(safeLinkUrl)}" style="display:inline-block;padding:10px 16px;background:#111;color:#fff;text-decoration:none;border-radius:6px;">Xem chi tiết</a></p>`
     : '';
 
   return `

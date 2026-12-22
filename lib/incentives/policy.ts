@@ -69,6 +69,21 @@ const EXISTENCE_REVEALING_REASONS: ReadonlySet<IneligibleResult['reasonCode']> =
 ]);
 
 /**
+ * Messages about a code that the checkout and the preview both send. The
+ * customer reads them as they are (web toast, app snack bar).
+ */
+export const incentiveMessages = {
+  invalid: (code: string) =>
+    `Mã giảm giá "${code}" không hợp lệ hoặc đã ngừng áp dụng.`,
+  noExtraDiscount: (code: string) =>
+    `Mã giảm giá "${code}" không giảm thêm cho đơn này.`,
+  /** The last use went to another order while this one was being placed. */
+  soldOutDuringCheckout: 'Mã giảm giá vừa hết lượt sử dụng. Vui lòng thử mã khác.',
+  perUserLimitDuringCheckout:
+    'Bạn đã dùng hết lượt của mã giảm giá này. Vui lòng thử mã khác.',
+};
+
+/**
  * The message shown for an ineligible code. TARGETED/TRIGGERED codes are
  * unlisted, so their lifecycle failures read exactly like an unknown code;
  * otherwise the codes could be enumerated through these messages.
@@ -81,7 +96,7 @@ export function incentiveFailureMessage(
     incentive.sourceType !== 'PUBLIC' &&
     EXISTENCE_REVEALING_REASONS.has(failure.reasonCode)
   ) {
-    return `Incentive code "${incentive.code}" is invalid or inactive.`;
+    return incentiveMessages.invalid(incentive.code);
   }
   return failure.message;
 }
@@ -215,7 +230,7 @@ export function evaluateIncentiveEligibility(args: {
     return {
       ok: false,
       reasonCode: 'INVALID_OR_INACTIVE',
-      message: `Incentive code "${code}" is invalid or inactive.`,
+      message: incentiveMessages.invalid(code),
     };
   }
 
@@ -223,7 +238,7 @@ export function evaluateIncentiveEligibility(args: {
     return {
       ok: false,
       reasonCode: 'NOT_ACTIVE_YET',
-      message: `Incentive code "${code}" is not active yet.`,
+      message: `Mã giảm giá "${code}" chưa đến thời gian áp dụng.`,
     };
   }
 
@@ -231,7 +246,7 @@ export function evaluateIncentiveEligibility(args: {
     return {
       ok: false,
       reasonCode: 'EXPIRED',
-      message: `Incentive code "${code}" has expired.`,
+      message: `Mã giảm giá "${code}" đã hết hạn.`,
     };
   }
 
@@ -239,7 +254,7 @@ export function evaluateIncentiveEligibility(args: {
     return {
       ok: false,
       reasonCode: 'NOT_ASSIGNED',
-      message: `Incentive code "${code}" is not available for your account.`,
+      message: `Mã giảm giá "${code}" không áp dụng cho tài khoản của bạn.`,
     };
   }
 
@@ -247,7 +262,7 @@ export function evaluateIncentiveEligibility(args: {
     return {
       ok: false,
       reasonCode: 'USAGE_LIMIT_REACHED',
-      message: `Incentive code "${code}" has reached its usage limit.`,
+      message: `Mã giảm giá "${code}" đã hết lượt sử dụng.`,
     };
   }
 
@@ -259,7 +274,7 @@ export function evaluateIncentiveEligibility(args: {
     return {
       ok: false,
       reasonCode: 'PER_USER_LIMIT_REACHED',
-      message: `Incentive code "${code}" has reached your personal usage limit.`,
+      message: `Bạn đã dùng hết lượt của mã giảm giá "${code}".`,
     };
   }
 
@@ -268,7 +283,7 @@ export function evaluateIncentiveEligibility(args: {
     return {
       ok: false,
       reasonCode: 'MIN_ORDER_NOT_REACHED',
-      message: `Incentive code "${code}" requires a minimum order of ${formatCurrencyVnd(minOrder)}.`,
+      message: `Mã giảm giá "${code}" áp dụng cho đơn từ ${formatCurrencyVnd(minOrder)}.`,
     };
   }
 
@@ -282,7 +297,7 @@ export function evaluateIncentiveEligibility(args: {
     return {
       ok: false,
       reasonCode: 'OUT_OF_SCOPE',
-      message: `Incentive code "${code}" does not apply to products in your cart.`,
+      message: `Mã giảm giá "${code}" không áp dụng cho sản phẩm trong giỏ hàng.`,
     };
   }
 
@@ -291,7 +306,7 @@ export function evaluateIncentiveEligibility(args: {
     return {
       ok: false,
       reasonCode: 'NO_DISCOUNT',
-      message: `Incentive code "${code}" does not provide a valid discount.`,
+      message: `Mã giảm giá "${code}" không giảm được cho đơn này.`,
     };
   }
 
@@ -299,7 +314,7 @@ export function evaluateIncentiveEligibility(args: {
     return {
       ok: false,
       reasonCode: 'MEMBERSHIP_CONFLICT',
-      message: `Incentive code "${code}" conflicts with your current membership benefit. Remove the code or increase cart value.`,
+      message: `Mã giảm giá "${code}" giảm ít hơn ưu đãi thành viên bạn đang có. Bỏ mã hoặc mua thêm để dùng mã.`,
     };
   }
 

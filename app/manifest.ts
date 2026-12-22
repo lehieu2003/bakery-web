@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Phương Loan Bakery',
     short_name: 'Phương Loan Bakery',
-    description: 'Handcrafted Cakes for Every Celebration',
+    description: 'Tiệm bánh thủ công tại Quảng Ngãi: bánh kem, bánh ngọt và quà cho mọi dịp.',
     start_url: '/',
     display: 'standalone',
     background_color: '#ffffff',

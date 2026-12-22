@@ -437,3 +437,19 @@ test('preview without variantId keeps the legacy base-price path and wire shape'
     ],
   );
 });
+
+test('preview answers an unknown code in Vietnamese', async () => {
+  const result = await handlePreviewIncentiveRequest(
+    {
+      incentiveCode: 'nope',
+      items: [{ productId: 'p1', quantity: 1 }],
+    },
+    { ...createDeps(), findIncentiveByCode: async () => null },
+  );
+
+  assert.equal(result.status, 400);
+  assert.equal(
+    result.body.error,
+    'Mã giảm giá "NOPE" không hợp lệ hoặc đã ngừng áp dụng.',
+  );
+});

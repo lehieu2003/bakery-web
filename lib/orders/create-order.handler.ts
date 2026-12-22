@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { validateEmail } from '@/lib/rate-limit';
 import { normalizeVnPhone } from '@/lib/orders/customer-contact';
 import { getDiscountPercentForLevel } from '@/lib/membership/rules';
-import { evaluateIncentiveEligibility, incentiveFailureMessage } from '@/lib/incentives/policy';
+import { evaluateIncentiveEligibility, incentiveFailureMessage, incentiveMessages } from '@/lib/incentives/policy';
 import { INCENTIVE_PER_USER_LIMIT_REACHED, INCENTIVE_USAGE_LIMIT_REACHED } from '@/lib/incentives/redemption-lifecycle';
 import { OUT_OF_STOCK, sumQuantitiesBy, type StockDecrement } from '@/lib/orders/stock';
 import { Prisma } from '@prisma/client';
@@ -225,7 +225,7 @@ export async function handleCreateOrderRequest(
         status: 400,
         body: {
           success: false,
-          error: `Selected variant for "${item.name}" is not available`,
+          error: `Loại bạn chọn của "${item.name}" hiện không còn bán.`,
         },
       };
     }
@@ -339,7 +339,7 @@ export async function handleCreateOrderRequest(
         status: 400,
         body: {
           success: false,
-          error: `Incentive code "${code}" is invalid or inactive.`,
+          error: incentiveMessages.invalid(code),
         },
       };
     }
@@ -382,7 +382,7 @@ export async function handleCreateOrderRequest(
         status: 400,
         body: {
           success: false,
-          error: `Incentive code "${code}" does not provide additional discount.`,
+          error: incentiveMessages.noExtraDiscount(code),
         },
       };
     }
@@ -488,8 +488,7 @@ export async function handleCreateOrderRequest(
         status: 400,
         body: {
           success: false,
-          error:
-            'Incentive code is no longer available. Please try another code.',
+          error: incentiveMessages.soldOutDuringCheckout,
         },
       };
     }
@@ -502,8 +501,7 @@ export async function handleCreateOrderRequest(
         status: 400,
         body: {
           success: false,
-          error:
-            'Incentive code has reached your personal usage limit. Please try another code.',
+          error: incentiveMessages.perUserLimitDuringCheckout,
         },
       };
     }
