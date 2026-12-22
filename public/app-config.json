@@ -6,7 +6,7 @@
   "platforms": {
     "android": {
       "minimum_version": null,
-      "latest_version": "1.16.0",
+      "latest_version": "1.17.0",
       "store_url": "https://github.com/lehieu2003/bakery-mobile/releases/latest",
       "update_message": null
     }
