@@ -7,6 +7,7 @@ import { applyCouponLifecycleForOrderStatus } from '@/lib/incentives/redemption-
 import { writeOrderAuditLogWithClient } from '@/lib/order-audit';
 import { cancelOrderAndRestoreStock } from '@/lib/orders/stock';
 import { dispatchNotificationEvent } from '@/lib/notifications/dispatcher';
+import { awardPointsForCompletedOrder } from '@/lib/membership/points';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -149,6 +150,16 @@ export async function updateOrderWithLifecycleAndAudit({
     });
 
     if (payload.status && payload.status !== before.status) {
+      // The status write above succeeds once per order, so this credits the
+      // customer once. COMPLETED is final: no later cancel or refund to undo it.
+      const pointsAward =
+        payload.status === 'COMPLETED'
+          ? await awardPointsForCompletedOrder(tx, {
+              userId: updatedOrder.userId,
+              total: Number(updatedOrder.total),
+            })
+          : null;
+
       await applyCouponLifecycleForOrderStatus({
         orderId,
         status: payload.status,
@@ -181,6 +192,12 @@ export async function updateOrderWithLifecycleAndAudit({
         metadata: {
           note: metadata.note,
           transition: `${before.status}->${updatedOrder.status}`,
+          ...(pointsAward
+            ? {
+                pointsAwarded: pointsAward.pointsAwarded,
+                memberLevel: pointsAward.memberLevel,
+              }
+            : {}),
         },
       });
     }

@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handleGetPublicProductsRequest } from '@/app/api/public/products/route';
+import {
+  ACCENT_FOLD_TABLES,
+  foldVietnamese,
+} from '@/lib/products/accent-insensitive-search';
 
 test('public products route normalizes invalid pagination values', async () => {
   let captured: { skip: number; take: number } | null = null;
@@ -10,6 +14,7 @@ test('public products route normalizes invalid pagination values', async () => {
     {
       parseAttributeFilters: () => [],
       buildProductAttributeWhere: () => [],
+      findProductIdsMatching: async () => [],
       listActiveCategories: async () => [],
       findProducts: async ({ skip, take }) => {
         captured = { skip, take };
@@ -37,6 +42,7 @@ test('public products route includes descendant category ids and keeps paginatio
     {
       parseAttributeFilters: () => [],
       buildProductAttributeWhere: () => [],
+      findProductIdsMatching: async () => [],
       listActiveCategories: async () => [
         { id: 'c2', parentId: 'c1' },
         { id: 'c3', parentId: 'c2' },
@@ -77,6 +83,7 @@ test('public products route composes keyword, price, stock and attribute filters
         { attributeSlug: 'flavor', valueSlugs: ['chocolate', 'vanilla'] },
       ],
       buildProductAttributeWhere: () => [{ attributeAssignments: { some: { valueKey: 'flavor:chocolate' } } }],
+      findProductIdsMatching: async () => [],
       listActiveCategories: async () => [],
       findProducts: async ({ where }) => {
         capturedWhere = where;
@@ -107,6 +114,7 @@ test('public products route maps sort param to prisma orderBy', async () => {
     {
       parseAttributeFilters: () => [],
       buildProductAttributeWhere: () => [],
+      findProductIdsMatching: async () => [],
       listActiveCategories: async () => [],
       findProducts: async ({ orderBy }) => {
         capturedOrderBy = orderBy;
@@ -130,6 +138,7 @@ test('public products route defaults to popular ordering and rejects unknown sor
       {
         parseAttributeFilters: () => [],
         buildProductAttributeWhere: () => [],
+        findProductIdsMatching: async () => [],
         listActiveCategories: async () => [],
         findProducts: async (args) => {
           orderBy = args.orderBy;
@@ -146,3 +155,66 @@ test('public products route defaults to popular ordering and rejects unknown sor
   assert.deepEqual(captured[1], [{ isFeatured: 'desc' }, { createdAt: 'desc' }]);
   assert.deepEqual(captured[2], [{ isFeatured: 'desc' }, { createdAt: 'desc' }]);
 });
+
+test('public products route matches the keyword with or without Vietnamese accents', async () => {
+  let capturedTerm: string | null = null;
+  let capturedWhere: Record<string, unknown> | null = null;
+
+  const result = await handleGetPublicProductsRequest(
+    'http://localhost/api/public/products?search=%20B%C3%A1nh%20M%C3%AC%20%C4%90%E1%BA%ADu%20',
+    {
+      parseAttributeFilters: () => [],
+      buildProductAttributeWhere: () => [],
+      listActiveCategories: async () => [],
+      findProductIdsMatching: async (term) => {
+        capturedTerm = term;
+        return ['p1', 'p2'];
+      },
+      findProducts: async ({ where }) => {
+        capturedWhere = where;
+        return [];
+      },
+      countProducts: async () => 0,
+    },
+  );
+
+  assert.equal(result.status, 200);
+  // "Bánh Mì Đậu" is looked up as plain lowercase ASCII.
+  assert.equal(capturedTerm, 'banh mi dau');
+  const andConditions = ((capturedWhere ?? {}) as Record<string, unknown>)['AND'];
+  assert.deepEqual(andConditions, [{ id: { in: ['p1', 'p2'] } }]);
+});
+
+test('foldVietnamese strips accents and đ, and lowercases', () => {
+  assert.equal(foldVietnamese('Bánh Mì Đậu Phộng ỚT'), 'banh mi dau phong ot');
+  assert.equal(foldVietnamese('Tiramisu'), 'tiramisu');
+});
+
+test('the database fold table agrees with foldVietnamese', () => {
+  // Mirrors Postgres translate(): mapped chars are replaced, chars past the
+  // end of TO are deleted.
+  const { from, to } = ACCENT_FOLD_TABLES;
+  const translate = (text: string) =>
+    [...text]
+      .map((char) => {
+        const index = from.indexOf(char);
+        if (index < 0) return char;
+        return index < to.length ? to[index] : '';
+      })
+      .join('');
+  const samples = [
+    'Bánh Mì Đậu Phộng',
+    'Trà đào cam sả',
+    'Bánh kem dâu tây ỚT CHUỐI',
+    'Sô-cô-la đen Bỉ 70%',
+    'Bánh Mì'.normalize('NFD'),
+  ];
+  for (const sample of samples) {
+    assert.equal(
+      translate(sample).toLowerCase().replace(/\s+/g, ' ').trim(),
+      foldVietnamese(sample),
+      sample,
+    );
+  }
+});
+
