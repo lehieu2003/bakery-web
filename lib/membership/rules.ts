@@ -264,7 +264,8 @@ export function buildMembershipBenefitsView(args: {
     },
     eligibility: {
       isHighestTier: false,
-      // The level is raised by hand, so points can already be enough.
+      // Tiers only go up and an admin can set one by hand, so the points
+      // can already be enough for the next tier.
       message:
         pointsNeeded > 0
           ? `Cần thêm ${pointsNeeded} điểm để lên hạng ${nextTier.label}.`
