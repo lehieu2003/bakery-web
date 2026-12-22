@@ -7,7 +7,7 @@
 
 | Nhánh | Vai trò | Thay đổi bằng |
 |---|---|---|
-| `master` | Code production — build/deploy từ đây | PR từ `release/*` hoặc `hotfix/*` (merge commit) |
+| `master` | Code production — build/deploy từ đây | PR từ `release/*` hoặc `hotfix/*` (ưu tiên merge commit) |
 | `dev` | Nhánh tích hợp — mọi task merge vào đây | PR từ nhánh task (squash merge) |
 | `<type>/<mô-tả>` | Một task | Commit trực tiếp |
 
@@ -83,10 +83,23 @@ Ngoài ra, theo loại thay đổi:
 
 ## Release & hotfix
 
-- **Release**: `release/X.Y.Z` từ `dev` → bump `version` trong `package.json` (`chore(release): vX.Y.Z`)
-  → validate → PR vào `master` → **merge commit** → tag `vX.Y.Z` trên `master`.
+- **Release**: `release/X.Y.Z` từ `dev` → `git merge origin/master` → bump `version` trong `package.json`
+  (`chore(release): vX.Y.Z`) → validate → PR vào `master` (ưu tiên merge commit) → tag `vX.Y.Z` trên commit
+  mà PR tạo ra ở `master`. Tag kích hoạt workflow `deploy.yml` để deploy production.
+  → mở PR `master → dev` (`chore: sync master into dev after vX.Y.Z`) để `dev` nhận số version mới;
+  squash được.
 - **Hotfix**: `hotfix/<mô-tả>` từ `master` → PR vào `master` → sau khi merge, mở PR `master → dev`
-  để dev không mất bản sửa.
+  để dev không mất bản sửa (squash được).
+
+Merge kiểu nào cũng được, nhưng PR vào `master` nên dùng **merge commit**. PR đồng bộ `master → dev`
+thường bị squash, nên lịch sử của `dev` không chứa commit của `master`. Code hai nhánh vẫn giống nhau,
+chỉ khác lịch sử. Vì vậy nhánh release luôn **merge `master` vào trước** khi bump version. Nhờ bước
+này, nhánh release chứa đủ lịch sử của `master` và PR không bị conflict.
+
+Danh sách thay đổi của bản phát hành là các PR đã merge vào `dev` sau tag của bản trước (`vPREV`). Không
+lấy theo `git log origin/master..HEAD`, vì sau các lần squash danh sách đó lặp lại commit đã phát hành:
+`gh pr list --base dev --state merged --search "merged:>$(git log -1 --format=%cI vPREV)" --json number,title --jq '.[] | select(.title | startswith("chore: sync master") | not) | "- \(.title) (#\(.number))"'`.
+Thay đổi thật so với production: `git diff --stat origin/master..HEAD`.
 
 ## Cài đặt local
 
