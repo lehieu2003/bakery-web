@@ -3,7 +3,6 @@
 import {
   Crown,
   Star,
-  Gift,
   ShoppingBag,
   CheckCircle2,
   ArrowRight,
@@ -13,6 +12,7 @@ import {
   Truck,
   CalendarDays,
   HeartHandshake,
+  ShieldCheck,
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -119,9 +119,9 @@ const USE_STEPS = [
     desc: 'Hạng thành viên của bạn tự động áp dụng mức giảm giá tương ứng cho mỗi đơn hàng.',
   },
   {
-    icon: Gift,
-    title: 'Đổi điểm lấy quà',
-    desc: 'Sử dụng điểm tích lũy để đổi lấy voucher, sản phẩm miễn phí hoặc quà tặng đặc biệt.',
+    icon: ShieldCheck,
+    title: 'Giữ hạng lâu dài',
+    desc: 'Hạng đã đạt được giữ nguyên, không bị hạ. Điểm tích lũy cũng không hết hạn.',
   },
   {
     icon: Truck,
@@ -137,10 +137,10 @@ const USE_STEPS = [
 
 const JOIN_CONDITIONS = [
   'Đăng ký tài khoản tại Phương Loan Bakery (miễn phí)',
-  'Thực hiện ít nhất 1 đơn hàng để kích hoạt hạng Silver',
-  'Điểm tích lũy được tính từ ngày tài khoản được tạo',
-  'Hạng thành viên được xét lại mỗi năm dựa trên tổng điểm tích lũy',
-  'Điểm không có thời hạn sử dụng (trừ khi tài khoản không hoạt động 24 tháng)',
+  'Có ngay hạng Silver khi tạo tài khoản',
+  'Điểm được cộng khi đơn hàng hoàn tất',
+  'Đủ điểm là tự động lên hạng; hạng đã đạt không bị hạ',
+  'Điểm tích lũy không có thời hạn sử dụng',
 ];
 
 /* ─── Component ─────────────────────────────────────────── */
@@ -357,7 +357,10 @@ export default function MembershipScreen() {
               Tỷ lệ tích điểm hiện tại
             </p>
             <p className='text-sm text-gray-500 mt-0.5'>
-              <span className='text-primary font-bold text-lg'>10.000đ</span> =
+              <span className='text-primary font-bold text-lg'>
+                {pointsPerOrder.toLocaleString('vi-VN')}đ
+              </span>{' '}
+              =
               1 điểm thưởng — áp dụng cho tất cả sản phẩm
             </p>
           </div>
@@ -371,8 +374,7 @@ export default function MembershipScreen() {
             Cách sử dụng điểm
           </h2>
           <p className='text-gray-500 text-sm mt-2'>
-            Điểm tích lũy có thể dùng nhiều cách khác nhau để tối đa hoá quyền
-            lợi.
+            Điểm tích lũy đưa bạn lên hạng cao hơn, kèm ưu đãi lớn hơn.
           </p>
         </div>
         <div className='grid sm:grid-cols-2 gap-5'>
