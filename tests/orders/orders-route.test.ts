@@ -258,15 +258,25 @@ test('POST /api/orders persists checkout delivery address', async () => {
   assert.equal(capturedAddress, '12 Nguyen Trai, District 1, HCMC');
 });
 
-test('POST /api/orders returns success envelope with paymentUrl=null for BANK_TRANSFER', async () => {
-  const result = await handleCreateOrderRequest(
-    buildPayload('BANK_TRANSFER'),
-    createDeps(),
-  );
+test('POST /api/orders refuses a new bank transfer order and creates nothing', async () => {
+  const deps = createDeps();
+  let created = false;
+  deps.createOrderWithItems = async () => {
+    created = true;
+    throw new Error('should not create');
+  };
 
-  assert.equal(result.status, 200);
-  assert.equal(result.body.success, true);
-  assert.equal(result.body.data?.paymentUrl, null);
+  // The shop no longer takes bank transfers; app versions before 1.17
+  // still offer it.
+  const result = await handleCreateOrderRequest(buildPayload('BANK_TRANSFER'), deps);
+
+  assert.equal(result.status, 400);
+  assert.equal(result.body.success, false);
+  assert.equal(
+    result.body.error,
+    'Tiệm không còn nhận chuyển khoản. Vui lòng chọn tiền mặt, MoMo hoặc VNPay.',
+  );
+  assert.equal(created, false);
 });
 
 test('POST /api/orders returns paymentUrl for MOMO on gateway success', async () => {

@@ -109,6 +109,19 @@ export async function handleCreateOrderRequest(
     };
   }
 
+  // Bank transfer was dropped from checkout: no account details are shown
+  // and nobody confirms the money, so such an order would only expire.
+  // BANK_TRANSFER stays a valid value for orders placed before.
+  if (paymentMethod === 'BANK_TRANSFER') {
+    return {
+      status: 400,
+      body: {
+        success: false,
+        error: 'Tiệm không còn nhận chuyển khoản. Vui lòng chọn tiền mặt, MoMo hoặc VNPay.',
+      },
+    };
+  }
+
   if (
     deliveryMethod !== undefined &&
     deliveryMethod !== 'pickup' &&
