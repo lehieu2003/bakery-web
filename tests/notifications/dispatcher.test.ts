@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { buildEmailHtml } from '@/lib/notifications/dispatcher.messages';
 import {
   orderStatusMessage,
   processNotificationDispatch,
@@ -607,4 +608,15 @@ test('a failed campaign topic push marks the dispatch failed, keeping in-app', a
   assert.equal(dispatch?.status, 'FAILED');
   assert.equal(dispatch?.channel, 'IN_APP');
   assert.match(String(dispatch?.error), /fcm_unavailable/);
+});
+
+test('the email button reads in Vietnamese', () => {
+  const html = buildEmailHtml({
+    title: 'Đơn hàng đã sẵn sàng',
+    content: 'Đơn #BK1 đã sẵn sàng.',
+    linkUrl: 'https://bakery.lehieu.dev/orders/BK1',
+  });
+
+  assert.ok(html.includes('>Xem chi tiết</a>'));
+  assert.equal(html.includes('View details'), false);
 });

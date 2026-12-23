@@ -215,11 +215,11 @@ export default function WebFooter() {
       <div className='border-t border-white/10'>
         <div className='max-w-7xl mx-auto px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3'>
           <p className='text-xs text-on-roast/50'>
-            &copy; {new Date().getFullYear()} Phương Loan Bakery Artisan Bakery.
-            All rights reserved.
+            &copy; {new Date().getFullYear()} Phương Loan Bakery. Bảo lưu mọi
+            quyền.
           </p>
           <p className='text-xs text-on-roast/40 italic font-serif'>
-            Handcrafted with love in Quảng Ngãi
+            Làm thủ công bằng cả tấm lòng tại Quảng Ngãi
           </p>
         </div>
       </div>

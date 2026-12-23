@@ -200,7 +200,7 @@ test('POST /api/orders answers an unassigned targeted code like an unknown code'
   );
 
   assert.equal(result.status, 400);
-  assert.equal(result.body.error, 'Incentive code "VIP50" is invalid or inactive.');
+  assert.equal(result.body.error, 'Mã giảm giá "VIP50" không hợp lệ hoặc đã ngừng áp dụng.');
 });
 
 test('POST /api/orders rejects invalid payment method', async () => {
@@ -506,7 +506,7 @@ test('POST /api/orders rejects invalid or inactive incentive code', async () => 
   assert.equal(result.status, 400);
   assert.equal(
     result.body.error,
-    'Incentive code "BAD-CODE" is invalid or inactive.',
+    'Mã giảm giá "BAD-CODE" không hợp lệ hoặc đã ngừng áp dụng.',
   );
 });
 
@@ -526,7 +526,7 @@ test('POST /api/orders rejects incentive code that is not active yet', async () 
   assert.equal(result.status, 400);
   assert.equal(
     result.body.error,
-    'Incentive code "FUTURE10" is not active yet.',
+    'Mã giảm giá "FUTURE10" chưa đến thời gian áp dụng.',
   );
 });
 
@@ -544,7 +544,7 @@ test('POST /api/orders rejects expired incentive code', async () => {
   );
 
   assert.equal(result.status, 400);
-  assert.equal(result.body.error, 'Incentive code "OLD10" has expired.');
+  assert.equal(result.body.error, 'Mã giảm giá "OLD10" đã hết hạn.');
 });
 
 test('POST /api/orders rejects incentive code that reached usage limit', async () => {
@@ -563,7 +563,7 @@ test('POST /api/orders rejects incentive code that reached usage limit', async (
   assert.equal(result.status, 400);
   assert.equal(
     result.body.error,
-    'Incentive code "LIMIT10" has reached its usage limit.',
+    'Mã giảm giá "LIMIT10" đã hết lượt sử dụng.',
   );
 });
 test('POST /api/orders rejects incentive when usage limit is exhausted during transaction', async () => {
@@ -592,7 +592,7 @@ test('POST /api/orders rejects incentive when usage limit is exhausted during tr
   assert.equal(result.status, 400);
   assert.equal(
     result.body.error,
-    'Incentive code is no longer available. Please try another code.',
+    'Mã giảm giá vừa hết lượt sử dụng. Vui lòng thử mã khác.',
   );
 });
 
@@ -612,7 +612,7 @@ test('POST /api/orders rejects incentive code when subtotal is below minimum ord
   assert.equal(result.status, 400);
   assert.equal(
     result.body.error,
-    'Incentive code "MIN300" requires a minimum order of 300.000đ.',
+    'Mã giảm giá "MIN300" áp dụng cho đơn từ 300.000đ.',
   );
 });
 
@@ -912,7 +912,7 @@ test('POST /api/orders rejects incentive when per-user limit is exhausted during
   assert.equal(result.status, 400);
   assert.equal(
     result.body.error,
-    'Incentive code has reached your personal usage limit. Please try another code.',
+    'Bạn đã dùng hết lượt của mã giảm giá này. Vui lòng thử mã khác.',
   );
 });
 

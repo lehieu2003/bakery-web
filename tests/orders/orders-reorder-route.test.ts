@@ -119,8 +119,12 @@ test('POST /api/orders/reorder prepares cart items and surfaces unavailable guid
     'INSUFFICIENT_STOCK',
   );
   assert.match(
+    result.body.data?.unavailableItems[0].guidance ?? '',
+    /hiện không còn bán\. Bạn có thể chọn món tương tự trong cửa hàng\.$/,
+  );
+  assert.match(
     result.body.data?.unavailableItems[1].guidance ?? '',
-    /only has 1 item\(s\) available/i,
+    /chỉ còn 1 \(bạn đặt \d+\)/i,
   );
 });
 

@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 
-export const alt = 'Phương Loan Bakery Bakery';
+export const alt = 'Phương Loan Bakery: tiệm bánh thủ công tại Quảng Ngãi';
 export const size = {
   width: 1200,
   height: 630,
@@ -27,7 +27,7 @@ export default function Image() {
     >
       <div>Phương Loan Bakery</div>
       <div style={{ fontSize: 28, marginTop: 16, fontWeight: 500 }}>
-        Handcrafted Cakes for Every Celebration
+        Bánh thủ công cho mọi dịp vui
       </div>
     </div>,
     {

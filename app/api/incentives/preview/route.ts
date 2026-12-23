@@ -9,6 +9,7 @@ import {
 import {
   evaluateIncentiveEligibility,
   incentiveFailureMessage,
+  incentiveMessages,
   normalizeIncentiveCode,
   type IncentiveReadModel,
 } from '@/lib/incentives/policy';
@@ -385,7 +386,7 @@ export async function handlePreviewIncentiveRequest(
         status: 400,
         body: {
           success: false,
-          error: `Incentive code "${code}" is invalid or inactive.`,
+          error: incentiveMessages.invalid(code),
         },
       };
     }
@@ -427,7 +428,7 @@ export async function handlePreviewIncentiveRequest(
         status: 400,
         body: {
           success: false,
-          error: `Incentive code "${code}" does not provide additional discount.`,
+          error: incentiveMessages.noExtraDiscount(code),
         },
       };
     }

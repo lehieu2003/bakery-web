@@ -185,10 +185,10 @@ function buildOutOfStockGuidance(args: {
     : args.productName;
 
   if (args.availableQuantity <= 0) {
-    return `${targetLabel} is currently out of stock. Please choose another item.`;
+    return `${targetLabel} hiện đã hết hàng. Vui lòng chọn món khác.`;
   }
 
-  return `${targetLabel} only has ${args.availableQuantity} item(s) available (requested ${args.requestedQuantity}). Adjust quantity in cart before checkout.`;
+  return `${targetLabel} chỉ còn ${args.availableQuantity} (bạn đặt ${args.requestedQuantity}). Hãy chỉnh số lượng trong giỏ trước khi thanh toán.`;
 }
 
 function groupOrderItems(items: ReorderOrderItemReadModel[]): PreparedOrderItem[] {
@@ -232,7 +232,7 @@ function prepareReorderItems(items: ReorderOrderItemReadModel[]) {
         reason: 'PRODUCT_UNAVAILABLE',
         requestedQuantity,
         availableQuantity: 0,
-        guidance: `${item.name} is no longer available. Please choose a similar item from the catalog.`,
+        guidance: `${item.name} hiện không còn bán. Bạn có thể chọn món tương tự trong cửa hàng.`,
       });
       continue;
     }
@@ -252,7 +252,7 @@ function prepareReorderItems(items: ReorderOrderItemReadModel[]) {
           reason: 'VARIANT_UNAVAILABLE',
           requestedQuantity,
           availableQuantity: 0,
-          guidance: `The previously selected variant for ${product.name} is unavailable. Please choose another variant.`,
+          guidance: `Loại bạn chọn trước đây của ${product.name} hiện không còn. Vui lòng chọn loại khác.`,
         });
         continue;
       }

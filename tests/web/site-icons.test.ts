@@ -22,3 +22,7 @@ test('the template light and dark icons are gone', () => {
   assert.equal(existsSync(publicFile('/icon-light-32x32.png')), false);
   assert.equal(existsSync(publicFile('/icon-dark-32x32.png')), false);
 });
+
+test('the install prompt describes the shop in Vietnamese', () => {
+  assert.match(manifest().description ?? '', /^Tiệm bánh/);
+});

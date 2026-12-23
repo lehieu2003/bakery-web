@@ -118,7 +118,7 @@ test('a released reservation gives exactly one usage slot back', async () => {
 });
 
 test('non-public coupon failures read like an unknown code', () => {
-  const generic = 'Incentive code "VIP50" is invalid or inactive.';
+  const generic = 'Mã giảm giá "VIP50" không hợp lệ hoặc đã ngừng áp dụng.';
   for (const reasonCode of ['NOT_ASSIGNED', 'NOT_ACTIVE_YET', 'EXPIRED', 'INVALID_OR_INACTIVE'] as const) {
     assert.equal(
       incentiveFailureMessage(
@@ -134,9 +134,9 @@ test('public coupon failures keep their specific message', () => {
   assert.equal(
     incentiveFailureMessage(
       { code: 'SALE', sourceType: 'PUBLIC' },
-      { ok: false, reasonCode: 'EXPIRED', message: 'Incentive code "SALE" has expired.' },
+      { ok: false, reasonCode: 'EXPIRED', message: 'Mã giảm giá "SALE" đã hết hạn.' },
     ),
-    'Incentive code "SALE" has expired.',
+    'Mã giảm giá "SALE" đã hết hạn.',
   );
 });
 

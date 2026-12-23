@@ -171,7 +171,7 @@ describe('Order history quick reorder', () => {
           requestedQuantity: 1,
           availableQuantity: 0,
           guidance:
-            'Seasonal Tart is no longer available. Please choose a similar item from the catalog.',
+            'Seasonal Tart hiện không còn bán. Bạn có thể chọn món tương tự trong cửa hàng.',
         },
       ],
     });
@@ -208,7 +208,7 @@ describe('Order history quick reorder', () => {
       screen.getByText(/Đã thêm 1 món vào giỏ từ đơn #BK260406DONE\./i),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Seasonal Tart: Seasonal Tart is no longer available\./i),
+      screen.getByText(/Seasonal Tart: Seasonal Tart hiện không còn bán\./i),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Xem giỏ hàng/i })).toHaveAttribute(
       'href',
