@@ -298,7 +298,7 @@ describe('Membership benefit visibility across purchase flow', () => {
       new ApiError(400, 'Bad Request', {
         success: false,
         error:
-          'Incentive code "TENPERCENT" conflicts with your current membership benefit. Remove the code or increase cart value.',
+          'Mã giảm giá "TENPERCENT" giảm ít hơn ưu đãi thành viên bạn đang có. Bỏ mã hoặc mua thêm để dùng mã.',
       }),
     );
 
@@ -321,7 +321,7 @@ describe('Membership benefit visibility across purchase flow', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/conflicts with your current membership benefit/i),
+        screen.getByText(/giảm ít hơn ưu đãi thành viên bạn đang có/i),
       ).toBeInTheDocument();
     });
 
@@ -334,7 +334,7 @@ describe('Membership benefit visibility across purchase flow', () => {
     );
 
     const liveRegion = screen
-      .getByText(/conflicts with your current membership benefit/i)
+      .getByText(/giảm ít hơn ưu đãi thành viên bạn đang có/i)
       .closest('[aria-live="polite"]');
     expect(liveRegion).toBeInTheDocument();
   });
