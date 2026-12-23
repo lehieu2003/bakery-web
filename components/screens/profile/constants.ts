@@ -1,35 +1,10 @@
-import type { MemberLevel } from '@/lib/cart-store';
 import type { ReorderUnavailableItem } from '@/services/order.service';
 
-export const LEVEL_BENEFITS: Record<
-  MemberLevel,
-  { discount: string; perks: string[] }
-> = {
-  silver: {
-    discount: 'Giảm 5% cho mọi đơn hàng',
-    perks: ['Giảm giá bánh sinh nhật', 'Nhận thông báo khuyến mãi sớm'],
-  },
-  gold: {
-    discount: 'Giảm 10% cho mọi đơn hàng',
-    perks: [
-      'Giảm giá bánh sinh nhật',
-      'Nhận thông báo khuyến mãi sớm',
-      'Viết chữ trên bánh miễn phí',
-      'Ưu tiên nhận bánh tại cửa hàng',
-    ],
-  },
-  platinum: {
-    discount: 'Giảm 15% cho mọi đơn hàng',
-    perks: [
-      'Giảm giá bánh sinh nhật',
-      'Nhận thông báo khuyến mãi sớm',
-      'Viết chữ trên bánh miễn phí',
-      'Ưu tiên nhận bánh tại cửa hàng',
-      'Hộp dùng thử miễn phí',
-      'Nhân viên chăm sóc đơn riêng',
-    ],
-  },
-};
+/** Perks every member level actually gets, besides its discount. */
+export const MEMBER_PERKS = [
+  'Tích điểm mỗi lần mua hàng',
+  'Hạng đã đạt không bị hạ',
+];
 
 export const MOCK_POINT_HISTORY = [
   { label: 'Đơn #BK20341', date: '15 thg 3', points: 90, type: 'earn' },
