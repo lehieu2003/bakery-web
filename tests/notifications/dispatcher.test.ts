@@ -620,3 +620,69 @@ test('the email button reads in Vietnamese', () => {
   assert.ok(html.includes('>Xem chi tiết</a>'));
   assert.equal(html.includes('View details'), false);
 });
+
+test('an order push carries its link so the app opens it on tap', async () => {
+  const ctx = createFakeDeps({ pushEnabled: true, pushTokens: ['t1'] });
+
+  await processNotificationDispatch(
+    {
+      eventType: 'ORDER_STATUS_CHANGED',
+      entityId: 'order-2',
+      correlationKey: 'order:order-2:status:READY',
+      targetUserId: 'user-1',
+      payload: {
+        orderNumber: 'BK2610289999',
+        orderStatus: 'READY',
+        linkUrl: 'https://bakery.lehieu.dev/orders/BK2610289999',
+      },
+    },
+    {},
+    ctx.deps,
+  );
+
+  assert.equal(
+    ctx.pushCalls[0].data?.linkUrl,
+    'https://bakery.lehieu.dev/orders/BK2610289999',
+  );
+});
+
+test('a campaign push carries its link to the announcements topic', async () => {
+  const ctx = createFakeDeps({ pushEnabled: true });
+
+  await processNotificationDispatch(
+    {
+      eventType: 'CAMPAIGN_TRIGGERED',
+      entityId: 'notification-10',
+      correlationKey: 'campaign:notification-10:publish:x',
+      payload: {
+        campaignTitle: 'Bánh mới',
+        campaignContent: 'Thử ngay hôm nay',
+        linkUrl: 'https://bakery.lehieu.dev/products/banh-kem-dau',
+      },
+    },
+    {},
+    ctx.deps,
+  );
+
+  assert.equal(
+    ctx.topicPushCalls[0].data?.linkUrl,
+    'https://bakery.lehieu.dev/products/banh-kem-dau',
+  );
+});
+
+test('a push never carries a link that is not http(s)', async () => {
+  const ctx = createFakeDeps({ pushEnabled: true });
+
+  await processNotificationDispatch(
+    {
+      eventType: 'CAMPAIGN_TRIGGERED',
+      entityId: 'notification-11',
+      correlationKey: 'campaign:notification-11:publish:x',
+      payload: { campaignTitle: 'X', linkUrl: 'javascript:alert(1)' },
+    },
+    {},
+    ctx.deps,
+  );
+
+  assert.equal(ctx.topicPushCalls[0].data?.linkUrl, undefined);
+});

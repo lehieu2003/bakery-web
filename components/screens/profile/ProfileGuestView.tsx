@@ -2,9 +2,11 @@
 
 import { type MemberLevel } from '@/lib/cart-store';
 import Link from 'next/link';
-import { LEVEL_BENEFITS } from './constants';
+import { useMemberLevelDiscounts } from '@/hooks/use-member-level-discounts';
+import { MEMBER_PERKS } from './constants';
 
 export default function ProfileGuestView() {
+  const { discounts, maxDiscount } = useMemberLevelDiscounts();
   return (
       <div className='bg-background'>
         <div className='border-b border-border/60 bg-card'>
@@ -13,7 +15,7 @@ export default function ProfileGuestView() {
               Thành viên
             </h1>
             <p className='text-muted-foreground text-sm mt-1'>
-              Tham gia câu lạc bộ độc quyền và nhận ưu đãi cao cấp.
+              Tích điểm mỗi đơn hàng và nhận giảm giá theo hạng thành viên.
             </p>
           </div>
         </div>
@@ -25,8 +27,8 @@ export default function ProfileGuestView() {
               Tham gia câu lạc bộ thành viên
             </h2>
             <p className='text-muted-foreground text-sm leading-relaxed mb-8 max-w-md'>
-              Tích điểm với mỗi đơn hàng, mở khóa ưu đãi giảm giá đến 15% và
-              trải nghiệm dịch vụ bánh cao cấp ở mọi hạng thành viên.
+              Tích điểm với mỗi đơn hàng và mở khóa ưu đãi giảm giá đến{' '}
+              {maxDiscount}% cho mọi đơn khi lên hạng.
             </p>
             <div className='flex gap-4'>
               <Link
@@ -82,10 +84,10 @@ export default function ProfileGuestView() {
                     {level}
                   </span>
                   <p className={`text-sm font-semibold ${s.text} mt-3 mb-1`}>
-                    {LEVEL_BENEFITS[level].discount}
+                    Giảm {discounts[level]}% cho mọi đơn hàng
                   </p>
                   <ul className='space-y-0.5'>
-                    {LEVEL_BENEFITS[level].perks.slice(0, 3).map((p) => (
+                    {MEMBER_PERKS.map((p) => (
                       <li key={p} className={`text-xs ${s.text} opacity-70`}>
                         · {p}
                       </li>

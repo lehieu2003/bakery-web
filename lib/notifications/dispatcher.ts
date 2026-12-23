@@ -130,7 +130,7 @@ export async function processNotificationDispatch(
             title: message.title,
             body: message.content,
             linkUrl: message.linkUrl,
-            data: pushData(event),
+            data: pushData(event, message.linkUrl),
           });
           pushSuccessfulTokens = result.successfulTokens;
           pushPermanentFailureTokens = result.permanentFailureTokens;
@@ -173,7 +173,7 @@ export async function processNotificationDispatch(
           title: message.title,
           body: message.content,
           imageUrl: message.imageUrl,
-          data: pushData(event),
+          data: pushData(event, message.linkUrl),
         });
         topicPushSent = true;
       } catch (error) {

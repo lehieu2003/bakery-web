@@ -51,4 +51,25 @@ describe('membership page', () => {
 
     expect(container.textContent).not.toContain('ít nhất 1 đơn hàng để kích hoạt');
   });
+
+  test('promises only the perks the shop actually gives', () => {
+    const { container } = render(<MembershipScreen />);
+    const text = container.textContent ?? '';
+
+    for (const unbuilt of [
+      'miễn phí vận chuyển',
+      'giao hàng nhanh miễn phí',
+      'giao hàng ưu tiên',
+      'sinh nhật',
+      'VIP',
+      'Hỗ trợ khách hàng ưu tiên',
+      'sự kiện ra mắt',
+      'Thử sản phẩm mới',
+      'Tư vấn thiết kế',
+      'khuyến mãi sớm',
+      'tại cửa hàng',
+    ]) {
+      expect(text.toLowerCase()).not.toContain(unbuilt.toLowerCase());
+    }
+  });
 });

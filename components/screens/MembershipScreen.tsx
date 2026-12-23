@@ -9,8 +9,6 @@ import {
   Coins,
   Sparkles,
   BadgePercent,
-  Truck,
-  CalendarDays,
   HeartHandshake,
   ShieldCheck,
 } from 'lucide-react';
@@ -40,8 +38,7 @@ const TIERS = [
     benefits: [
       'Giảm 3% trên mỗi đơn hàng',
       'Tích điểm mỗi lần mua hàng',
-      'Nhận thông báo khuyến mãi sớm',
-      'Tham gia chương trình sinh nhật',
+      'Hạng đã đạt không bị hạ',
     ],
   },
   {
@@ -62,10 +59,7 @@ const TIERS = [
     benefits: [
       'Giảm 7% trên mỗi đơn hàng',
       'Tích điểm mỗi lần mua hàng',
-      'Ưu tiên giao hàng nhanh miễn phí',
-      'Nhận quà sinh nhật đặc biệt',
-      'Tham gia sự kiện ra mắt sản phẩm',
-      'Hỗ trợ khách hàng ưu tiên',
+      'Hạng đã đạt không bị hạ',
     ],
   },
   {
@@ -85,11 +79,7 @@ const TIERS = [
     benefits: [
       'Giảm 12% trên mỗi đơn hàng',
       'Tích điểm mỗi lần mua hàng',
-      'Giao hàng ưu tiên hoàn toàn miễn phí',
-      'Quà sinh nhật cao cấp mỗi năm',
-      'Thử sản phẩm mới trước khi ra mắt',
-      'Tư vấn thiết kế bánh riêng tư',
-      'Đường dây hỗ trợ VIP 24/7',
+      'Hạng đã đạt không bị hạ',
     ],
   },
 ];
@@ -98,7 +88,7 @@ const EARN_STEPS = [
   {
     icon: ShoppingBag,
     title: 'Đặt hàng',
-    desc: 'Mua sản phẩm bất kỳ trên website hoặc tại cửa hàng Phương Loan Bakery.',
+    desc: 'Đặt bánh bất kỳ trên website hoặc ứng dụng Phương Loan Bakery.',
   },
   {
     icon: Coins,
@@ -122,16 +112,6 @@ const USE_STEPS = [
     icon: ShieldCheck,
     title: 'Giữ hạng lâu dài',
     desc: 'Hạng đã đạt được giữ nguyên, không bị hạ. Điểm tích lũy cũng không hết hạn.',
-  },
-  {
-    icon: Truck,
-    title: 'Miễn phí vận chuyển',
-    desc: 'Thành viên Gold và Platinum được hưởng ưu tiên giao hàng nhanh hoàn toàn miễn phí.',
-  },
-  {
-    icon: CalendarDays,
-    title: 'Ưu đãi sinh nhật',
-    desc: 'Nhận quà tặng sinh nhật độc quyền tuỳ hạng thành viên mỗi năm một lần.',
   },
 ];
 
@@ -208,7 +188,7 @@ export default function MembershipScreen() {
             Các hạng thành viên
           </h2>
           <p className='text-gray-500 text-sm mt-2'>
-            Ba hạng thành viên với quyền lợi ngày càng cao, tự động nâng hạng
+            Ba hạng thành viên với mức giảm giá ngày càng cao, tự động nâng hạng
             khi bạn tích đủ điểm.
           </p>
         </div>

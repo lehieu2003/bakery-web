@@ -4,7 +4,6 @@ import Link from 'next/link';
 import {
   MapPin,
   Phone,
-  Mail,
   Instagram,
   Facebook,
   Youtube,
@@ -177,18 +176,6 @@ export default function WebFooter() {
                   className='text-primary mt-0.5 shrink-0 group-hover:scale-110 transition-transform'
                 />
                 <span>{SHOP_PHONE.display}</span>
-              </a>
-            </li>
-            <li>
-              <a
-                href='mailto:hello@phuongloan.vn'
-                className='flex items-start gap-3 text-sm text-on-roast/75 hover:text-white transition-colors group'
-              >
-                <Mail
-                  size={15}
-                  className='text-primary mt-0.5 shrink-0 group-hover:scale-110 transition-transform'
-                />
-                <span>hello@phuongloan.vn</span>
               </a>
             </li>
             <li>

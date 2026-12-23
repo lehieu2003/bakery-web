@@ -34,6 +34,10 @@ vi.mock('@/providers/auth-provider', () => ({
   useAuth: vi.fn(),
 }));
 
+vi.mock('@/hooks/use-membership-benefits', () => ({
+  useMembershipBenefits: () => ({ data: undefined }),
+}));
+
 vi.mock('@/lib/cart-store', () => ({
   useCart: vi.fn(),
 }));

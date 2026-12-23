@@ -1,4 +1,5 @@
 import { type NotificationDispatchEvent } from '@/lib/notifications/dispatcher.types';
+import { normalizeSafeHttpUrl } from '@/lib/notifications/dispatcher.messages';
 
 export function getErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -30,9 +31,13 @@ export function classifyPushProviderResponse(args: {
 
 /**
  * Data sent with a push, read by the app to open the right screen on tap:
- * the order for ORDER_STATUS_CHANGED, the notifications list otherwise.
+ * [linkUrl] when the notification has one (only http/https), else the order
+ * for ORDER_STATUS_CHANGED, else the notifications list.
  */
-export function pushData(event: NotificationDispatchEvent): Record<string, string> {
+export function pushData(
+  event: NotificationDispatchEvent,
+  linkUrl?: string | null,
+): Record<string, string> {
   const data: Record<string, string> = {
     eventType: event.eventType,
     entityId: event.entityId,
@@ -41,6 +46,10 @@ export function pushData(event: NotificationDispatchEvent): Record<string, strin
   const orderNumber = event.payload?.orderNumber;
   if (typeof orderNumber === 'string' && orderNumber) {
     data.orderNumber = orderNumber;
+  }
+  const safeLinkUrl = normalizeSafeHttpUrl(linkUrl);
+  if (safeLinkUrl) {
+    data.linkUrl = safeLinkUrl;
   }
   return data;
 }
