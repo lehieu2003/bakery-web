@@ -194,13 +194,6 @@ export default function ChinhSachDoiTraScreen() {
               className='text-primary font-semibold hover:underline'
             >
               {SHOP_PHONE.display}
-            </a>{' '}
-            hoặc email{' '}
-            <a
-              href='mailto:hello@phuongloan.vn'
-              className='text-primary font-semibold hover:underline'
-            >
-              hello@phuongloan.vn
             </a>
             .
           </p>
