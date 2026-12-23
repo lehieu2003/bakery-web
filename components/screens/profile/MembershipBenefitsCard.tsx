@@ -1,13 +1,15 @@
 'use client';
 
 import { type MemberLevel } from '@/lib/cart-store';
-import { LEVEL_BENEFITS } from './constants';
+import { useMemberLevelDiscounts } from '@/hooks/use-member-level-discounts';
+import { MEMBER_PERKS } from './constants';
 
 export default function MembershipBenefitsCard({
   userLevel,
 }: {
   userLevel: MemberLevel;
 }) {
+  const { discounts } = useMemberLevelDiscounts();
   return (
           <div className='bg-card rounded-2xl border border-border/50 p-6'>
             <h2 className='font-serif text-lg font-semibold text-foreground mb-5'>
@@ -41,10 +43,10 @@ export default function MembershipBenefitsCard({
                       <p
                         className={`text-sm font-semibold mb-2 ${isCurrent ? 'text-primary' : isUnlocked ? 'text-accent' : 'text-muted-foreground'}`}
                       >
-                        {LEVEL_BENEFITS[level].discount}
+                        Giảm {discounts[level]}% cho mọi đơn hàng
                       </p>
                       <div className='flex flex-wrap gap-1.5'>
-                        {LEVEL_BENEFITS[level].perks.map((perk) => (
+                        {MEMBER_PERKS.map((perk) => (
                           <span
                             key={perk}
                             className={`text-xs px-2 py-0.5 rounded-full ${isUnlocked ? 'bg-background text-foreground border border-border' : 'bg-border/40 text-muted-foreground'}`}

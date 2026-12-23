@@ -6,7 +6,7 @@ const sections = [
     id: '1',
     title: 'Giới thiệu',
     paragraphs: [
-      'Chào mừng bạn đến với Phương Loan Bakery – Artisan Bakery ("chúng tôi"). Khi truy cập và sử dụng trang web phuongloan.vn ("Website"), bạn đồng ý tuân thủ các Điều khoản Sử dụng dưới đây.',
+      'Chào mừng bạn đến với Phương Loan Bakery – Artisan Bakery ("chúng tôi"). Khi truy cập và sử dụng trang web bakery.lehieu.dev ("Website"), bạn đồng ý tuân thủ các Điều khoản Sử dụng dưới đây.',
       'Vui lòng đọc kỹ các điều khoản này trước khi sử dụng dịch vụ. Nếu bạn không đồng ý với bất kỳ điều khoản nào, hãy ngừng sử dụng Website.',
     ],
   },
@@ -70,7 +70,7 @@ const sections = [
     title: 'Liên hệ',
     paragraphs: [
       'Mọi thắc mắc về Điều khoản Sử dụng, vui lòng liên hệ:',
-      `Email: hello@phuongloan.vn | Hotline: ${SHOP_PHONE.display} | Địa chỉ: TT. Chợ Chùa, Nghĩa Hành, Quảng Ngãi.`,
+      `Hotline: ${SHOP_PHONE.display} | Địa chỉ: TT. Chợ Chùa, Nghĩa Hành, Quảng Ngãi.`,
     ],
   },
 ];
