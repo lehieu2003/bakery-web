@@ -6,8 +6,8 @@
   "platforms": {
     "android": {
       "minimum_version": null,
-      "latest_version": "1.18.0",
-      "store_url": "https://github.com/lehieu2003/bakery-mobile/releases/latest",
+      "latest_version": "1.19.0",
+      "store_url": "https://play.google.com/store/apps/details?id=vn.phuongloan.bakery",
       "update_message": null
     }
   }
