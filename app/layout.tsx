@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { Playfair_Display, Be_Vietnam_Pro } from 'next/font/google';
-import { Analytics } from '@vercel/analytics/next';
 import { QueryProvider } from '@/providers/query-provider';
 import { AuthProvider } from '@/providers/auth-provider';
 import { CartProvider } from '@/lib/cart-store';
@@ -98,7 +97,6 @@ export default function RootLayout({
             </CartProvider>
           </AuthProvider>
         </QueryProvider>
-        <Analytics />
       </body>
     </html>
   );

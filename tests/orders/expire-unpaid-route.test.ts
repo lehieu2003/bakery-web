@@ -52,7 +52,7 @@ test('expire-unpaid cron rejects a missing or wrong token', async () => {
   assert.deepEqual(calls, []);
 });
 
-test('expire-unpaid cron runs with the Vercel Cron bearer token', async () => {
+test('expire-unpaid cron runs with the cron bearer token', async () => {
   const { deps, calls } = makeDeps();
 
   const result = await handleExpireUnpaidOrdersRequest(

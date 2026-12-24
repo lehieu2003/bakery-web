@@ -37,7 +37,7 @@ export async function handleExpireUnpaidOrdersRequest(
   const config = deps.getConfig();
 
   try {
-    // Vercel Cron sends `Authorization: Bearer $CRON_SECRET`.
+    // The VPS timer (ops/cron.sh) sends `Authorization: Bearer $CRON_SECRET`.
     requireRequestToken(request, config.token, {
       headerName: 'x-cron-token',
       allowBearer: true,
@@ -71,7 +71,7 @@ export async function handleExpireUnpaidOrdersRequest(
   };
 }
 
-// GET /api/cron/expire-unpaid-orders — called by Vercel Cron
+// GET /api/cron/expire-unpaid-orders — called daily by the bakery-expire systemd timer on the VPS
 export async function GET(request: NextRequest) {
   try {
     const result = await handleExpireUnpaidOrdersRequest(request);

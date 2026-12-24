@@ -22,7 +22,7 @@ test('stale release only touches abandoned online payments and cancelled orders'
   assert.deepEqual(query.orderBy, { reservedAt: 'asc' });
 });
 
-test('reconcile accepts the Vercel Cron secret when no dedicated token is set', () => {
+test('reconcile accepts the shared cron secret when no dedicated token is set', () => {
   assert.equal(reconcileToken({ INCENTIVES_RECONCILE_TOKEN: ' own ', CRON_SECRET: 'cron' }), 'own');
   assert.equal(reconcileToken({ CRON_SECRET: 'cron' }), 'cron');
   assert.equal(reconcileToken({ INCENTIVES_RECONCILE_TOKEN: '  ' }), null);
