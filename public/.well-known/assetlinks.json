@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "vn.phuongloan.bakery",
+      "sha256_cert_fingerprints": [
+        "0B:56:DF:6A:C6:B8:3E:2D:8E:C4:47:98:F1:2C:AE:D8:B7:DD:BB:F4:9F:C2:3C:2A:50:DE:41:65:9B:FE:BA:1C"
+      ]
+    }
+  }
+]
