@@ -1,5 +1,9 @@
 # Caddy (reverse proxy + HTTPS)
 
+> **Not in use.** Production traffic reaches the web container through a Cloudflare Tunnel
+> (`cloudflared` → `127.0.0.1:3000`); Caddy is installed on the VPS but stopped. See
+> [docs/deployment-guide.md](../docs/deployment-guide.md). Kept as a fallback if the tunnel is dropped.
+
 Caddy runs on the VPS host (not in Docker). `ops/Caddyfile` is a copy for
 reference; the live file is `/etc/caddy/Caddyfile`.
 

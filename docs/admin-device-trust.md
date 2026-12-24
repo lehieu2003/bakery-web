@@ -22,7 +22,7 @@ Code: `lib/auth/admin-device.ts` (quyết định + xác minh), `lib/session.ts`
 1. **Chạy migration trước khi deploy** (build không tự migrate): `pnpm exec prisma migrate deploy` — `20261028150000_add_admin_trusted_devices` (thêm 2 cột vào `Session`, bảng `TrustedDevice`, `LoginChallenge`; chỉ thêm, không sửa dữ liệu).
 2. Deploy web. Mọi admin đang đăng nhập bị đăng xuất; đăng nhập lại → nhận mã qua email → xác minh.
 3. Admin dùng app cần bản app có mã thiết bị (bakery-mobile, cùng đợt).
-4. Email phải gửi được (biến MAIL_* trên Vercel) — không có email thì admin không xác minh được thiết bị mới.
+4. Email phải gửi được (biến MAIL_* trong `.env` trên VPS) — không có email thì admin không xác minh được thiết bị mới.
 
 ## Khẩn cấp
 
