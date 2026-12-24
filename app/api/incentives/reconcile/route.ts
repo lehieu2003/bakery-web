@@ -21,8 +21,8 @@ type ReconcileDeps = {
 };
 
 /**
- * Vercel Cron can only send `Authorization: Bearer $CRON_SECRET`, so the
- * scheduled run uses CRON_SECRET unless a dedicated token is configured.
+ * The scheduled run (ops/cron.sh on the VPS) sends a Bearer token: the
+ * dedicated INCENTIVES_RECONCILE_TOKEN, or CRON_SECRET when it is not set.
  */
 export function reconcileToken(env: {
   INCENTIVES_RECONCILE_TOKEN?: string;
