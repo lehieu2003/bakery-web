@@ -12,6 +12,11 @@ services:
       DATABASE_URL: ${DATABASE_URL}
       DIRECT_URL: ${DIRECT_URL}
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+      # The web app connects as the DML-only role (DATABASE_URL). Blank the
+      # superuser credentials in case an env_file (e.g. a VPS override) passes
+      # the whole .env into this container.
+      POSTGRES_PASSWORD: ''
+      MIGRATE_DATABASE_URL: ''
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -20,7 +25,9 @@ services:
     build:
       context: .
       target: migrate
+    # Migrations need DDL rights: use the schema owner when MIGRATE_DATABASE_URL
+    # is set, otherwise fall back to DATABASE_URL (single-role local setups).
     environment:
-      DATABASE_URL: ${DATABASE_URL}
-      DIRECT_URL: ${DIRECT_URL}
+      DATABASE_URL: ${MIGRATE_DATABASE_URL:-${DATABASE_URL}}
+      DIRECT_URL: ${MIGRATE_DATABASE_URL:-${DIRECT_URL}}
     restart: 'no'
